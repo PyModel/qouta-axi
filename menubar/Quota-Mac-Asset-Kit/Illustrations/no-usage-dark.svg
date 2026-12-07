@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" role="img" aria-labelledby="title"><title id="title">Waiting for usage data</title><circle cx="160" cy="122" r="89" fill="#17241D"/>
+ <rect x="83" y="38" width="172" height="143" rx="19" transform="rotate(6 169 109)" fill="#25352D" stroke="#3A4D42" stroke-width="1.5"/>
+ <rect x="65" y="55" width="186" height="149" rx="20" fill="#112019"/>
+ <rect x="65" y="50" width="186" height="149" rx="20" fill="#1C2723" stroke="#3A4D42" stroke-width="1.5"/>
+ <circle cx="88" cy="74" r="5" fill="#34DDB1"/><rect x="103" y="71.5" width="57" height="5" rx="2.5" fill="#3A4D42"/><rect x="212" y="69" width="17" height="9" rx="4.5" fill="#25352D"/>
+ <path d="M88 105h140M88 131h140M88 157h140" fill="none" stroke="#3A4D42" stroke-width="1" stroke-dasharray="2 5"/>
+ <g fill="#25352D" stroke="#81988A" stroke-width="1.5" stroke-dasharray="3 5"><rect x="100" y="143" width="23" height="24" rx="5"/><rect x="146" y="123" width="23" height="44" rx="5"/><rect x="192" y="103" width="23" height="64" rx="5"/></g>
+ <path d="M88 172h140" fill="none" stroke="#3A4D42" stroke-width="2" stroke-linecap="round"/>
+ <circle cx="247" cy="183" r="25" fill="#234B3C" stroke="#1C2723" stroke-width="5"/>
+ <circle cx="247" cy="183" r="12" fill="none" stroke="#9AF0CC" stroke-width="2.2"/><path d="M247 176v7l4.5 3" fill="none" stroke="#9AF0CC" stroke-width="2.2" stroke-linecap="round"/>
+ <circle cx="52" cy="98" r="4" fill="#3A4D42"/></svg>

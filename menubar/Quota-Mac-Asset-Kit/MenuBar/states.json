@@ -1,0 +1,122 @@
+[
+  {
+    "state": "normal",
+    "asset_name": "QuotaMenuNormal",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: current usage available",
+    "meaning": "Current usage available"
+  },
+  {
+    "state": "warning",
+    "asset_name": "QuotaMenuWarning",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: remaining capacity is low",
+    "meaning": "Remaining capacity is low"
+  },
+  {
+    "state": "exhausted",
+    "asset_name": "QuotaMenuExhausted",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: no capacity remaining",
+    "meaning": "No capacity remaining"
+  },
+  {
+    "state": "paused",
+    "asset_name": "QuotaMenuPaused",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: usage refresh is paused",
+    "meaning": "Usage refresh is paused"
+  },
+  {
+    "state": "offline",
+    "asset_name": "QuotaMenuOffline",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: connection unavailable",
+    "meaning": "Connection unavailable"
+  },
+  {
+    "state": "refreshing",
+    "asset_name": "QuotaMenuRefreshing",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: refreshing usage",
+    "meaning": "Refreshing usage"
+  },
+  {
+    "state": "unknown",
+    "asset_name": "QuotaMenuUnknown",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: usage is unknown or stale",
+    "meaning": "Usage is unknown or stale"
+  },
+  {
+    "state": "disconnected",
+    "asset_name": "QuotaMenuDisconnected",
+    "canvas_points": [
+      18,
+      18
+    ],
+    "png_scales": [
+      1,
+      2
+    ],
+    "template": true,
+    "accessibility_label": "Quota: no account connected",
+    "meaning": "No account connected"
+  }
+]

@@ -1,0 +1,25 @@
+/* Original Quota design tokens. Native apps should prefer adaptive AppKit/SwiftUI system materials. */
+:root {
+  --quota-accent: #087A61;
+  --quota-text-primary: #151B23;
+  --quota-text-secondary: #52605A;
+  --quota-surface: #FFFFFF;
+  --quota-background: #F3F5F1;
+  --quota-border: #CAD3CD;
+  --quota-success: #087A45;
+  --quota-warning: #925A00;
+  --quota-danger: #B43243;
+  --quota-brand-mint: #34DDB1;
+  --quota-brand-ink: #151B23;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --quota-accent: #34DDB1;
+  --quota-text-primary: #F3F6F4;
+  --quota-text-secondary: #ABB8B1;
+  --quota-surface: #1D252D;
+  --quota-background: #11171E;
+  --quota-border: #46544D;
+  --quota-success: #65DDA4;
+  --quota-warning: #FFC66F;
+  --quota-danger: #FF8B98;
+} }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" role="img" aria-labelledby="title"><title id="title">Connect a provider</title><circle cx="160" cy="121" r="90" fill="#EEF6F1"/>
+ <path d="M88 133h145" fill="none" stroke="#D7E2DB" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+ <g transform="rotate(-8 95 131)"><rect x="47" y="70" width="94" height="119" rx="17" fill="#DAE8DF"/><rect x="47" y="65" width="94" height="119" rx="17" fill="#FFFFFF" stroke="#D7E2DB" stroke-width="1.5"/>
+ <rect x="66" y="84" width="35" height="35" rx="11" fill="#D6F5E7"/><path d="M91 92a10 10 0 1 0 0 18m-1-1 6 6" fill="none" stroke="#147655" stroke-width="3.5" stroke-linecap="round"/>
+ <rect x="66" y="137" width="53" height="5" rx="2.5" fill="#D7E2DB"/><rect x="66" y="150" width="35" height="5" rx="2.5" fill="#D7E2DB"/></g>
+ <g transform="rotate(7 225 106)"><rect x="181" y="47" width="90" height="119" rx="17" fill="#DAE8DF"/><rect x="181" y="42" width="90" height="119" rx="17" fill="#FFFFFF" stroke="#D7E2DB" stroke-width="1.5"/>
+ <rect x="200" y="61" width="34" height="34" rx="10" fill="#EEF4F0"/>
+ <g fill="#91A89B"><rect x="208" y="69" width="6" height="6" rx="2"/><rect x="220" y="69" width="6" height="6" rx="2"/><rect x="208" y="81" width="6" height="6" rx="2"/><rect x="220" y="81" width="6" height="6" rx="2"/></g>
+ <rect x="200" y="112" width="52" height="5" rx="2.5" fill="#D7E2DB"/><rect x="200" y="125" width="32" height="5" rx="2.5" fill="#D7E2DB"/></g>
+ <circle cx="158" cy="132" r="28" fill="#34DDB1" stroke="#FFFFFF" stroke-width="5"/>
+ <g fill="none" stroke="#21382E" stroke-width="2.6" stroke-linecap="round"><path d="m155 126 3-3a6 6 0 0 1 8.5 8.5l-3 3M161 138l-3 3a6 6 0 0 1-8.5-8.5l3-3M153 137l10-10"/></g>
+ <circle cx="72" cy="48" r="4" fill="#34DDB1"/><circle cx="251" cy="191" r="5" fill="#D7E2DB"/></svg>

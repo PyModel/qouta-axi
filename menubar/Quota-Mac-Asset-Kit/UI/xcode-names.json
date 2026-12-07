@@ -1,0 +1,146 @@
+[
+  {
+    "file": "account.svg",
+    "asset_name": "QuotaUIAccount"
+  },
+  {
+    "file": "add.svg",
+    "asset_name": "QuotaUIAdd"
+  },
+  {
+    "file": "bell.svg",
+    "asset_name": "QuotaUIBell"
+  },
+  {
+    "file": "bell-off.svg",
+    "asset_name": "QuotaUIBellOff"
+  },
+  {
+    "file": "calendar.svg",
+    "asset_name": "QuotaUICalendar"
+  },
+  {
+    "file": "chart.svg",
+    "asset_name": "QuotaUIChart"
+  },
+  {
+    "file": "check.svg",
+    "asset_name": "QuotaUICheck"
+  },
+  {
+    "file": "chevron-down.svg",
+    "asset_name": "QuotaUIChevronDown"
+  },
+  {
+    "file": "chevron-left.svg",
+    "asset_name": "QuotaUIChevronLeft"
+  },
+  {
+    "file": "chevron-right.svg",
+    "asset_name": "QuotaUIChevronRight"
+  },
+  {
+    "file": "chevron-up.svg",
+    "asset_name": "QuotaUIChevronUp"
+  },
+  {
+    "file": "clock.svg",
+    "asset_name": "QuotaUIClock"
+  },
+  {
+    "file": "close.svg",
+    "asset_name": "QuotaUIClose"
+  },
+  {
+    "file": "copy.svg",
+    "asset_name": "QuotaUICopy"
+  },
+  {
+    "file": "dashboard.svg",
+    "asset_name": "QuotaUIDashboard"
+  },
+  {
+    "file": "download.svg",
+    "asset_name": "QuotaUIDownload"
+  },
+  {
+    "file": "external-link.svg",
+    "asset_name": "QuotaUIExternalLink"
+  },
+  {
+    "file": "gauge.svg",
+    "asset_name": "QuotaUIGauge"
+  },
+  {
+    "file": "history.svg",
+    "asset_name": "QuotaUIHistory"
+  },
+  {
+    "file": "info.svg",
+    "asset_name": "QuotaUIInfo"
+  },
+  {
+    "file": "key.svg",
+    "asset_name": "QuotaUIKey"
+  },
+  {
+    "file": "link.svg",
+    "asset_name": "QuotaUILink"
+  },
+  {
+    "file": "lock.svg",
+    "asset_name": "QuotaUILock"
+  },
+  {
+    "file": "offline.svg",
+    "asset_name": "QuotaUIOffline"
+  },
+  {
+    "file": "pause.svg",
+    "asset_name": "QuotaUIPause"
+  },
+  {
+    "file": "play.svg",
+    "asset_name": "QuotaUIPlay"
+  },
+  {
+    "file": "privacy.svg",
+    "asset_name": "QuotaUIPrivacy"
+  },
+  {
+    "file": "providers.svg",
+    "asset_name": "QuotaUIProviders"
+  },
+  {
+    "file": "quit.svg",
+    "asset_name": "QuotaUIQuit"
+  },
+  {
+    "file": "refresh.svg",
+    "asset_name": "QuotaUIRefresh"
+  },
+  {
+    "file": "remove.svg",
+    "asset_name": "QuotaUIRemove"
+  },
+  {
+    "file": "search.svg",
+    "asset_name": "QuotaUISearch"
+  },
+  {
+    "file": "settings.svg",
+    "asset_name": "QuotaUISettings"
+  },
+  {
+    "file": "sliders.svg",
+    "asset_name": "QuotaUISliders"
+  },
+  {
+    "file": "unlink.svg",
+    "asset_name": "QuotaUIUnlink"
+  },
+  {
+    "file": "warning.svg",
+    "asset_name": "QuotaUIWarning"
+  }
+]

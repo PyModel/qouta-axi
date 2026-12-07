@@ -1,0 +1,12 @@
+{
+  "canvas": [
+    1024,
+    1024
+  ],
+  "background": "#151B23",
+  "layers": [
+    "01-Quota-Ring.svg",
+    "02-Quota-Tail.svg"
+  ],
+  "note": "Editable source SVGs for manual import into Apple Icon Composer. This folder is not a compiled .icon document."
+}

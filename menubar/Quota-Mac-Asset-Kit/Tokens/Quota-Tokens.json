@@ -1,0 +1,86 @@
+{
+  "brand": {
+    "graphite": "#151B23",
+    "mint": "#34DDB1",
+    "ivory": "#F3F5F1"
+  },
+  "semantic": {
+    "QuotaAccent": {
+      "light": "#087A61",
+      "dark": "#34DDB1",
+      "purpose": "Accessible accent text and controls; use white on light accent, dark ink on mint"
+    },
+    "QuotaTextPrimary": {
+      "light": "#151B23",
+      "dark": "#F3F6F4",
+      "purpose": "Primary content"
+    },
+    "QuotaTextSecondary": {
+      "light": "#52605A",
+      "dark": "#ABB8B1",
+      "purpose": "Secondary content"
+    },
+    "QuotaSurface": {
+      "light": "#FFFFFF",
+      "dark": "#1D252D",
+      "purpose": "Cards and controls"
+    },
+    "QuotaBackground": {
+      "light": "#F3F5F1",
+      "dark": "#11171E",
+      "purpose": "App background"
+    },
+    "QuotaBorder": {
+      "light": "#CAD3CD",
+      "dark": "#46544D",
+      "purpose": "Decorative separators; use native focus rings for controls"
+    },
+    "QuotaSuccess": {
+      "light": "#087A45",
+      "dark": "#65DDA4",
+      "purpose": "Confirmed successful state"
+    },
+    "QuotaWarning": {
+      "light": "#925A00",
+      "dark": "#FFC66F",
+      "purpose": "Low remaining capacity"
+    },
+    "QuotaDanger": {
+      "light": "#B43243",
+      "dark": "#FF8B98",
+      "purpose": "No remaining capacity or action needed"
+    }
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64
+  ],
+  "radii": {
+    "control": 8,
+    "card": 12,
+    "popover": 16
+  },
+  "typography": {
+    "family": "System UI / SF Pro on macOS",
+    "sizes": {
+      "caption": 11,
+      "body": 13,
+      "title": 17,
+      "display": 28
+    },
+    "numbers": "tabular"
+  },
+  "motion": {
+    "micro_seconds": 0.16,
+    "panel_seconds": 0.22,
+    "reduced_motion": "Replace motion with an immediate state update"
+  }
+}
