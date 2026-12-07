@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kunchenguid/quota-axi.git"
+    "url": "https://github.com/PyModel/qouta-axi.git"
   },
   "keywords": [
     "quota",
