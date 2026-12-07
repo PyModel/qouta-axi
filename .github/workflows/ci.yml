@@ -30,4 +30,5 @@ jobs:
       - run: pnpm run build
       - run: pnpm test
       - run: pnpm run lint
+      - run: bash scripts/check-menubar-lines.sh
       - run: pnpm run build:skill -- --check
