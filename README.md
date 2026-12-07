@@ -285,6 +285,39 @@ pnpm run build
 pnpm run dev
 ```
 
+## macOS menu bar
+
+The macOS menu-bar item shows the last selected provider’s logo and remaining quota. Reopening the menu or relaunching the app returns to that provider. Overview is for browsing: it never replaces the status item’s provider. If the remembered provider is absent, the first provider in the current report is shown instead. It uses [CodexBar’s SwiftUI cards and AppKit switcher](menubar/CodexBarUI.md) with Quota AXI readings. Overview shows a scrollable stack of provider cards with their quota windows. Choose a provider from the logo grid, its card, or the native **Providers** submenu to see its account lanes, quota bars, reset times, and stale or unavailable readings. Long reports scroll within the card. In the root menu, ←/→ switches tabs and ⌘1–⌘9 selects a tab directly (⌘1 is Overview). **Refresh** (⌘R) and **Quit** (⌘Q) stay below it. All provider SVGs are [bundled locally](menubar/Sources/QuotaAXIMenu/ProviderMarks/SOURCES.md); the app uses the installed CLI, not a WebView or a resident Node.js process.
+
+Build from this checkout with Swift 6.2+ on macOS 14 or newer, then open the local bundle:
+
+```sh
+bash menubar/package-app.sh
+open "menubar/dist/Quota AXI.app"
+```
+
+For a preview without a CLI or provider access, launch a separate sample instance:
+
+```sh
+open -n "menubar/dist/Quota AXI.app" --args --sample-data
+```
+
+The live app runs `quota-axi --json --no-credential-refresh` at startup and about every five minutes. **Refresh** reads once on demand. It does not opt into Keychain prompts; the CLI's existing access and provider rules still apply. The app can find a global nvm install even when launched from Finder. Environment variables set only in your interactive shell are not automatically available to Finder apps.
+
+To limit which providers the CLI reads, set the provider list when launching a new instance:
+
+```sh
+open -n --env "QUOTA_AXI_MENU_PROVIDERS=claude,codex" "menubar/dist/Quota AXI.app"
+```
+
+Open **Settings…** in the menu (under **Providers** on short screens). Choose a provider to show or hide it, pick the quota window for its badge, or uncheck individual rows in its card. **Restore Defaults** restores that provider’s card rows. Hidden providers remain in Settings; these display choices do not change CLI reads. Under **Automatic**, a single known MiniMax model window such as **general 7d** supplies its own percentage, not an account-wide quota. For Antigravity, Automatic shows the most constrained usable reported family window; its tooltip identifies the window. Choose a specific window to override Automatic.
+
+Set `QUOTA_AXI_CLI` to an absolute path to override discovery. The status item follows one provider; a nonempty `QUOTA_AXI_MENU_PINS` no longer pins multiple providers. An empty `QUOTA_AXI_MENU_PINS=` still shows the logo only. A dash means no trustworthy percentage is available; `×2` means two separate accounts, not a combined quota. Sample mode neither loads nor saves display preferences. The locally ad-hoc-signed bundle is not a notarized release.
+
+The Finder icon and the refreshing/unknown glyphs used when no provider is visible come from the [Quota Mac Asset Kit](menubar/Quota-Mac-Asset-Kit/). A visible provider keeps its own logo during refresh.
+
+[Interactive HTML prototype](docs/menubar-prototype.html) (sample data only).
+
 ## Agent Skill
 
 The npm package includes `skills/quota-axi/SKILL.md`, the same installable skill recommended above.

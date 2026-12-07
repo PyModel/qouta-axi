@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en" data-variant="numbers">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Three interactive macOS menu-bar concepts for quota-axi. Standalone prototype; all quota values are samples."
+    />
+    <title>quota-axi — Menu bar prototype</title>
+    <style>
+      :root {
+        --paper: oklch(96.7% 0.008 85);
+        --ink: oklch(23% 0.021 270);
+        --muted: oklch(46% 0.023 270);
+        --rule: oklch(86% 0.012 270);
+        --night: oklch(21% 0.025 274);
+        --panel: oklch(24% 0.018 275);
+        --edge: oklch(38% 0.021 275);
+        --white: oklch(97% 0.006 275);
+        --dim: oklch(78% 0.023 275);
+        --lavender: oklch(84% 0.087 291);
+        --amber: oklch(87% 0.1 79);
+        --gutter: clamp(0.9rem, 3vw, 2.75rem);
+        --system: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --mono: ui-monospace, "SF Mono", Menlo, monospace;
+        font: 100%/1.5 var(--system);
+        scroll-padding-block-end: 5rem;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button[aria-disabled="true"] {
+        cursor: default;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid oklch(59% 0.19 277);
+        outline-offset: 3px;
+      }
+      .page {
+        max-inline-size: 75rem;
+        padding: 0 var(--gutter) 7rem;
+        margin-inline: auto;
+      }
+      .masthead {
+        min-block-size: 4.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        border-block-end: 1px solid var(--rule);
+      }
+      .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.58rem;
+        font-size: 0.9rem;
+        font-weight: 720;
+        letter-spacing: -0.035em;
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        inline-size: 1.65rem;
+        block-size: 1.65rem;
+        border-radius: 0.5rem;
+        color: var(--white);
+        background: var(--ink);
+      }
+      .mark svg,
+      .status-trigger > svg {
+        inline-size: 1rem;
+        block-size: 1rem;
+      }
+      .eyebrow {
+        font: 650 0.68rem/1.4 var(--mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .masthead .eyebrow {
+        color: var(--muted);
+        text-align: end;
+      }
+      .intro {
+        padding-block: clamp(1.55rem, 3.4vw, 3.25rem)
+          clamp(1.45rem, 3vw, 2.4rem);
+      }
+      .intro .eyebrow {
+        color: oklch(47% 0.13 279);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        margin-block: 0.37rem 0.45rem;
+        font-size: clamp(2.45rem, 6vw, 4.65rem);
+        line-height: 1.03;
+        letter-spacing: -0.056em;
+        word-spacing: 0.035em;
+        font-weight: 750;
+      }
+      .intro p {
+        color: var(--muted);
+        font-size: clamp(0.9rem, 1.45vw, 1.08rem);
+      }
+      .desktop {
+        position: relative;
+        isolation: isolate;
+        min-block-size: 34rem;
+        border: 1px solid oklch(24% 0.045 274);
+        border-radius: 1.15rem;
+        color: var(--white);
+        color-scheme: dark;
+        background:
+          radial-gradient(
+            ellipse at 22% 90%,
+            oklch(41% 0.105 281),
+            transparent 63%
+          ),
+          linear-gradient(148deg, oklch(26% 0.052 274), oklch(19% 0.041 276));
+        overflow: clip;
+        box-shadow: 0 14px 28px oklch(21% 0.02 274 / 0.12);
+      }
+      .wallpaper {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        z-index: -1;
+      }
+      .desktop-caption {
+        position: absolute;
+        inset-inline-start: clamp(1rem, 4vw, 3rem);
+        inset-block-end: 2rem;
+        margin-inline-end: 1rem;
+        color: oklch(85% 0.045 289);
+        pointer-events: none;
+      }
+      .desktop-caption span {
+        display: block;
+      }
+      .desktop-caption .context {
+        margin-block-start: 0.4rem;
+        font-size: 0.8rem;
+        letter-spacing: 0;
+      }
+      .menu-bar {
+        min-block-size: 2.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-inline: clamp(0.45rem, 1.45vw, 1rem);
+        gap: 0.4rem;
+        background: oklch(19% 0.034 278 / 0.95);
+        border-block-end: 1px solid oklch(95% 0.01 275 / 0.13);
+      }
+      .system-left,
+      .system-right {
+        display: flex;
+        align-items: center;
+        gap: clamp(0.35rem, 1.25vw, 1rem);
+        white-space: nowrap;
+      }
+      .system-left {
+        font-size: 0.73rem;
+      }
+      .system-left .finder {
+        font-weight: 720;
+      }
+      .system-right {
+        font-size: 0.72rem;
+      }
+      .system-left svg,
+      .system-right > svg {
+        inline-size: 0.9rem;
+        block-size: 0.9rem;
+      }
+      .status-trigger,
+      .panel-button {
+        border: 1px solid transparent;
+        background: transparent;
+        border-radius: 0.4rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+      }
+      .status-trigger {
+        padding: 0.24rem 0.45rem;
+        min-inline-size: 2.1rem;
+        min-block-size: 1.9rem;
+        white-space: nowrap;
+      }
+      .status-trigger[aria-expanded="true"],
+      .status-trigger:active,
+      .panel-button:active:not([aria-disabled="true"]) {
+        background: oklch(96% 0.015 275 / 0.16);
+      }
+      .status-trigger:focus-visible,
+      #quota-panel :focus-visible {
+        outline-color: var(--lavender);
+        outline-offset: -2px;
+      }
+      .pin {
+        display: flex;
+        align-items: baseline;
+        gap: 0.21rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .pin + .pin {
+        border-inline-start: 1px solid oklch(96% 0.015 275 / 0.22);
+        padding-inline-start: 0.53rem;
+      }
+      .pin abbr {
+        text-decoration: none;
+        color: var(--dim);
+      }
+      .pin b {
+        font-weight: 680;
+      }
+      .pin.old b {
+        color: var(--amber);
+        text-decoration: underline dashed;
+        text-underline-offset: 0.2em;
+      }
+      .pin.stack {
+        display: grid;
+        justify-items: center;
+        gap: 0.19rem;
+        font-size: 0.57rem;
+        line-height: 1;
+      }
+      .mini-track {
+        inline-size: 1.55rem;
+        block-size: 0.23rem;
+      }
+      .mini-track,
+      .track {
+        display: block;
+        overflow: clip;
+        background: oklch(41% 0.022 275);
+        border-radius: 99px;
+      }
+      :is(.mini-track, .track) > i {
+        display: block;
+        inline-size: var(--amount);
+        block-size: 100%;
+        background: var(--lavender);
+        border-radius: inherit;
+      }
+      .old .mini-track,
+      .stale .track {
+        outline: 1px dashed var(--amber);
+        outline-offset: 2px;
+      }
+      .old .mini-track > i,
+      .stale .track > i {
+        background: var(--amber);
+      }
+      #quota-panel {
+        position: absolute;
+        inset: auto;
+        inset-inline-start: var(--panel-x, 1rem);
+        inset-block-start: var(--panel-y, 12rem);
+        inline-size: var(--panel-width, min(24rem, 92vw));
+        max-inline-size: none;
+        max-block-size: var(--panel-height, 29rem);
+        margin: 0;
+        padding: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--edge) transparent;
+        color: var(--white);
+        color-scheme: dark;
+        background: var(--panel);
+        border: 1px solid var(--edge);
+        border-radius: 0.88rem;
+        box-shadow:
+          0 18px 45px oklch(12% 0.045 275 / 0.56),
+          0 1px 0 oklch(100% none none / 0.08) inset;
+        font-size: 0.79rem;
+      }
+      .panel-head {
+        padding: 0.84rem 0.95rem 0.68rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 0.7rem;
+        border-block-end: 1px solid var(--edge);
+      }
+      .panel-head h2 {
+        font-size: 1.12rem;
+        line-height: 1.2;
+        letter-spacing: -0.018em;
+      }
+      .panel-head p {
+        margin-block-start: 0.2rem;
+        color: var(--dim);
+        font-size: 0.71rem;
+      }
+      .sample-tag {
+        flex: none;
+        font: 620 0.62rem/1.4 var(--mono);
+        padding: 0.18rem 0.38rem;
+        border: 1px solid var(--edge);
+        border-radius: 0.33rem;
+        color: var(--lavender);
+      }
+      .panel-body {
+        padding: 0.27rem 0.5rem;
+      }
+      .provider + .provider,
+      .window-line + .window-line {
+        border-block-start: 1px solid var(--edge);
+      }
+      .provider-title,
+      .window-name,
+      .window-value {
+        font-weight: 650;
+      }
+      .provider-title,
+      .state {
+        overflow-wrap: anywhere;
+      }
+      .quota-row,
+      .drill-button {
+        display: grid;
+        inline-size: 100%;
+        grid-template-columns: minmax(0, 1fr) auto 0.75rem;
+        align-items: center;
+        text-align: start;
+        gap: 0.66rem;
+        min-block-size: 2.65rem;
+        padding: 0.4rem 0.48rem;
+        border-radius: 0.4rem;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      .subline {
+        display: block;
+        color: var(--dim);
+        font-size: 0.68rem;
+      }
+      .value,
+      .window-value {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .state {
+        display: grid;
+        justify-items: end;
+      }
+      .stale-label {
+        color: var(--amber);
+      }
+      .chevron {
+        color: var(--dim);
+        inline-size: 0.65rem;
+        block-size: 0.65rem;
+      }
+      details[open] summary .chevron {
+        rotate: 90deg;
+      }
+      .window-list {
+        margin: 0;
+        padding: 0 0.48rem 0.44rem;
+      }
+      .window-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.6rem;
+        padding-block: 0.28rem;
+      }
+      .window-line dd {
+        margin: 0;
+      }
+      .window-line :is(dt, dd) {
+        overflow-wrap: anywhere;
+      }
+      .window-line dt {
+        font-size: 0.72rem;
+      }
+      .window-value {
+        font-size: 0.7rem;
+      }
+      .group {
+        padding: 0.38rem 0.48rem 0.43rem;
+      }
+      .group-title {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-block-end: 0.08rem;
+      }
+      .group .window-list,
+      .detail-page .window-list {
+        padding: 0;
+      }
+      .group .window-line {
+        border: 0;
+        padding-block: 0.12rem;
+        grid-template-columns: minmax(0, 1fr) 4.15rem 2.3rem;
+      }
+      .group .window-value {
+        justify-self: end;
+      }
+      .track {
+        inline-size: 100%;
+        block-size: 0.25rem;
+      }
+      .drill-button {
+        border: 0;
+        background: transparent;
+      }
+      .detail-page,
+      .empty {
+        padding: 0.56rem 0.48rem 0.75rem;
+      }
+      .detail-page .panel-button {
+        margin-block-end: 0.25rem;
+        padding-inline: 0.35rem;
+      }
+      .detail-page h3 {
+        margin: 0.2rem 0;
+        font-size: 1rem;
+      }
+      .empty p + p {
+        color: var(--dim);
+        margin-block-start: 0.25rem;
+      }
+      .panel-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.38rem 0.58rem 0.38rem 0.95rem;
+        border-block-start: 1px solid var(--edge);
+      }
+      .panel-footer p {
+        font-size: 0.68rem;
+        color: var(--dim);
+      }
+      .panel-button {
+        min-block-size: 1.8rem;
+        padding-inline: 0.48rem;
+        font-size: 0.72rem;
+        white-space: nowrap;
+      }
+      .panel-button[aria-disabled="true"] {
+        color: var(--dim);
+      }
+      .panel-button svg {
+        inline-size: 0.8rem;
+        block-size: 0.8rem;
+      }
+      .stage-notes {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.62rem 1.25rem;
+        padding-block-start: 0.85rem;
+      }
+      .variant-caption {
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+      .variant-caption strong {
+        color: var(--ink);
+      }
+      .scenarios {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+      .scenarios .eyebrow {
+        color: var(--muted);
+        margin-inline-end: 0.32rem;
+      }
+      .scenario,
+      .switcher button {
+        min-block-size: 2.15rem;
+        border: 1px solid transparent;
+        background: transparent;
+        border-radius: 0.45rem;
+      }
+      .scenario {
+        padding-inline: 0.52rem;
+        font-size: 0.76rem;
+      }
+      .scenario[aria-pressed="true"] {
+        background: oklch(91% 0.023 276);
+        border-color: var(--rule);
+      }
+      .scenario:active {
+        background: oklch(87% 0.025 276);
+      }
+      .switcher {
+        position: fixed;
+        z-index: 2;
+        inset-inline: 0;
+        inset-block-end: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.22rem;
+        inline-size: max-content;
+        max-inline-size: calc(100vw - 1.2rem);
+        margin-inline: auto;
+        padding: 0.25rem;
+        background: var(--night);
+        color: var(--white);
+        border: 1px solid var(--edge);
+        border-radius: 0.72rem;
+        box-shadow: 0 4px 22px oklch(18% 0.02 275 / 0.19);
+      }
+      .switcher button {
+        padding-inline: 0.58rem;
+        font-size: 0.74rem;
+      }
+      .switcher button[aria-pressed="true"],
+      .switcher button:active {
+        background: oklch(37% 0.041 280);
+      }
+      .switcher .arrow {
+        inline-size: 1.9rem;
+        padding: 0;
+        color: var(--dim);
+      }
+      .variant-key {
+        color: var(--lavender);
+        margin-inline-end: 0.25em;
+        font-family: var(--mono);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .scenario:hover {
+          border-color: var(--rule);
+        }
+        :is(
+          summary,
+          .drill-button,
+          .panel-button:not([aria-disabled="true"]),
+          .status-trigger,
+          .switcher button
+        ):hover {
+          background: oklch(96% 0.015 275 / 0.12);
+        }
+        .switcher button[aria-pressed="true"]:hover {
+          background: oklch(40% 0.041 280);
+        }
+      }
+      :is(summary, .drill-button):active {
+        background: oklch(96% 0.015 275 / 0.17);
+      }
+      @media (max-width: 38em) {
+        .system-left :is(.finder-extra, .finder),
+        .system-right > svg {
+          display: none;
+        }
+        .desktop {
+          min-block-size: 30.5rem;
+        }
+        .desktop-caption {
+          display: none;
+        }
+        .status-trigger {
+          padding-inline: 0.38rem;
+        }
+        .masthead {
+          min-block-size: 3.5rem;
+        }
+      }
+      @media (max-width: 22em) {
+        .system-right time {
+          display: none;
+        }
+        .switcher button {
+          padding-inline: 0.4rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- prettier-ignore -->
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <symbol id="gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 17a8.5 8.5 0 1 1 16 0M8 17h8m-4-3 3.5-4" />
+      </symbol>
+      <symbol id="chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m4 2.5 3.5 3.5L4 9.5" />
+      </symbol>
+      <symbol id="reload" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15.8 8.2A6 6 0 1 0 15 14m.8-9.7v4h-4" />
+      </symbol>
+    </svg>
+    <main class="page">
+      <header class="masthead">
+        <div class="wordmark">
+          <span class="mark"
+            ><svg aria-hidden="true"><use href="#gauge" /></svg></span
+          >quota-axi
+        </div>
+        <span class="eyebrow">Design study / 01</span>
+      </header>
+      <section class="intro" aria-labelledby="title">
+        <div class="eyebrow">macOS menu bar</div>
+        <h1 id="title">Quota, at a glance.</h1>
+        <p>Three ways to see what’s left without leaving your work.</p>
+      </section>
+      <section aria-label="Interactive menu-bar preview">
+        <div class="desktop" id="desktop">
+          <!-- prettier-ignore -->
+          <svg class="wallpaper" viewBox="0 0 1120 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="wave-ink" x2="1" y2="1">
+                <stop stop-color="#a6a5ea" stop-opacity=".55" />
+                <stop offset=".62" stop-color="#b5acfa" stop-opacity=".24" />
+                <stop offset="1" stop-color="#b5acfa" stop-opacity=".03" />
+              </linearGradient>
+              <path id="wave" d="M-150 430C38 469 106 269 267 261c141-7 169 162 340 139 165-22 231-251 478-230 87 7 145 44 192 81" />
+            </defs>
+            <g fill="none" stroke="url(#wave-ink)" stroke-width="1">
+              <use href="#wave" transform="translate(0,-85)" opacity=".4" /><use href="#wave" transform="translate(0,-68)" opacity=".55" />
+              <use href="#wave" transform="translate(0,-52)" opacity=".65" /><use href="#wave" transform="translate(0,-37)" opacity=".75" />
+              <use href="#wave" transform="translate(0,-23)" opacity=".85" /><use href="#wave" transform="translate(0,-10)" />
+              <use href="#wave" transform="translate(0,2)" /><use href="#wave" transform="translate(0,13)" />
+              <use href="#wave" transform="translate(0,23)" /><use href="#wave" transform="translate(0,32)" />
+              <use href="#wave" transform="translate(0,40)" /><use href="#wave" transform="translate(0,47)" />
+              <use href="#wave" transform="translate(0,53)" /><use href="#wave" transform="translate(0,58)" />
+              <use href="#wave" transform="translate(0,62)" /><use href="#wave" transform="translate(0,66)" />
+              <use href="#wave" transform="translate(0,70)" /><use href="#wave" transform="translate(0,74)" />
+            </g>
+          </svg>
+          <div class="menu-bar">
+            <div class="system-left" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  d="M11 4c-.65 0-1.35.41-1.72.83-.4.46-.67 1.08-.6 1.7.66.04 1.3-.34 1.68-.8.39-.47.65-1.13.59-1.73zM12.7 11.83c-.4.63-.94 1.39-1.62 1.39-.59 0-.75-.35-1.57-.35-.81 0-1 .36-1.57.36-.68 0-1.2-.73-1.63-1.36-1.14-1.69-.98-3.72-.27-4.67.5-.66 1.15-1 1.83-1 .64 0 1.01.36 1.55.36.52 0 .84-.36 1.57-.36.58 0 1.18.34 1.63.89-1.44.79-1.2 2.86.22 3.39-.14.33-.18.46-.14 1.35z"
+                  transform="translate(-1,-1) scale(1.12)"
+                />
+              </svg>
+              <span class="finder">Finder</span
+              ><span class="finder-extra">File</span
+              ><span class="finder-extra">Edit</span
+              ><span class="finder-extra">View</span
+              ><span class="finder-extra">Go</span
+              ><span class="finder-extra">Window</span>
+            </div>
+            <div class="system-right">
+              <button
+                class="status-trigger"
+                id="quota-trigger"
+                type="button"
+                popovertarget="quota-panel"
+                aria-controls="quota-panel"
+                aria-expanded="false"
+                aria-label="Quota details"
+              >
+                <svg aria-hidden="true"><use href="#gauge" /></svg
+                ><span
+                  id="pins"
+                  style="display: contents"
+                  aria-hidden="true"
+                ></span>
+              </button>
+              <!-- prettier-ignore -->
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" aria-hidden="true">
+                <path d="M1.5 6a10.5 10.5 0 0 1 13 0M4 8.5a6.6 6.6 0 0 1 8 0M6.3 11a2.8 2.8 0 0 1 3.4 0" />
+                <circle cx="8" cy="13" r=".75" fill="currentColor" stroke="none" />
+              </svg>
+              <time datetime="09:41" aria-hidden="true">9:41</time>
+            </div>
+          </div>
+          <div class="desktop-caption" aria-hidden="true">
+            <span class="eyebrow">Desktop preview</span
+            ><span class="context">Click quota-axi in the menu bar.</span>
+          </div>
+        </div>
+        <div class="stage-notes">
+          <p class="variant-caption" id="variant-caption"></p>
+          <div class="scenarios" role="group" aria-labelledby="scenario-label">
+            <span class="eyebrow" id="scenario-label">Sample state</span>
+            <button
+              type="button"
+              class="scenario"
+              data-state="mixed"
+              aria-pressed="true"
+            >
+              Mixed
+            </button>
+            <button
+              type="button"
+              class="scenario"
+              data-state="empty"
+              aria-pressed="false"
+            >
+              First run
+            </button>
+            <button
+              type="button"
+              class="scenario"
+              data-state="offline"
+              aria-pressed="false"
+            >
+              Offline
+            </button>
+          </div>
+        </div>
+        <section
+          id="quota-panel"
+          popover="auto"
+          aria-labelledby="panel-title"
+          tabindex="0"
+        >
+          <header class="panel-head">
+            <div>
+              <h2 id="panel-title">Quota left</h2>
+              <p id="panel-subtitle">Remaining by provider</p>
+            </div>
+            <span class="sample-tag">SAMPLE DATA</span>
+          </header>
+          <div class="panel-body" id="panel-body"></div>
+          <footer class="panel-footer">
+            <p id="read-status" role="status">Sample snapshot</p>
+            <button
+              type="button"
+              class="panel-button"
+              id="refresh"
+              aria-label="Refresh sample quota"
+            >
+              <svg aria-hidden="true"><use href="#reload" /></svg
+              ><span>Refresh</span>
+            </button>
+          </footer>
+        </section>
+      </section>
+      <nav class="switcher" aria-label="Prototype layouts">
+        <button
+          class="arrow"
+          type="button"
+          id="previous"
+          aria-label="Previous layout"
+        >
+          ←
+        </button>
+        <button type="button" data-variant="numbers">
+          <span class="variant-key" aria-hidden="true">A</span>Numbers
+        </button>
+        <button type="button" data-variant="meters">
+          <span class="variant-key" aria-hidden="true">B</span>Meters
+        </button>
+        <button type="button" data-variant="icon">
+          <span class="variant-key" aria-hidden="true">C</span>Icon only
+        </button>
+        <button class="arrow" type="button" id="next" aria-label="Next layout">
+          →
+        </button>
+      </nav>
+      <noscript
+        ><p>
+          Enable JavaScript to explore this interactive prototype. It runs
+          locally and only shows sample data.
+        </p></noscript
+      >
+    </main>
+    <!-- The mock render templates below are intentionally kept compact. -->
+    <!-- prettier-ignore -->
+    <script>
+      // Three native-friendly layouts from one synthetic snapshot. No network or storage.
+      const variants = {
+        numbers: ["Numbers", "Read exact percentages in the bar. Expand a provider for its windows.", "Remaining by provider"],
+        meters: ["Meters", "Scan tiny meters in the bar. See every window at once in the panel.", "Remaining by window"],
+        icon: ["Icon only", "Use one menu-bar slot. Pick a provider to see its windows.", "Choose a provider for its windows"],
+      };
+      const sample = [
+        { name: "Claude", short: "Cl", pinned: true, left: 64, windows: [["5-hour", 82, "1h 42m"], ["Weekly", 64, "3d 6h"]] },
+        { name: "Codex", short: "Cx", pinned: true, left: 47, windows: [["5-hour", 47, "2h 18m"], ["Weekly", 73, "4d 2h"]] },
+        { name: "Cursor", short: "Cu", pinned: true, left: 26, windows: [["Billing cycle", 26, "9d"]], stale: true },
+        { name: "Copilot", short: "Gh", pinned: false, left: null, windows: [], note: "Sign-in not found" },
+      ];
+      const $ = (id) => document.getElementById(id);
+      const panel = $("quota-panel");
+      const trigger = $("quota-trigger");
+      const body = $("panel-body");
+      const refresh = $("refresh");
+      const options = Object.keys(variants);
+      const saved = new URL(location.href).searchParams.get("variant");
+      let variant = options.includes(saved) ? saved : "numbers";
+      let scenario = "mixed";
+      let detail = null;
+      let refreshTimer;
+      let checked = false;
+      let returnTo;
+      let expanded = new Set([0]);
+      const chevron = '<svg class="chevron" aria-hidden="true"><use href="#chevron" /></svg>';
+      const prefersNativePopover = typeof panel.showPopover === "function";
+      if (!prefersNativePopover) {
+        panel.hidden = true;
+        panel.removeAttribute("popover");
+        trigger.removeAttribute("popovertarget");
+      }
+
+      function panelOpen() {
+        return prefersNativePopover ? panel.matches(":popover-open") : !panel.hidden;
+      }
+      function setPanel(open) {
+        if (open === panelOpen()) return;
+        if (prefersNativePopover && open) {
+          trigger.click();
+        } else if (prefersNativePopover) {
+          panel.hidePopover();
+        } else {
+          panel.hidden = !open;
+          trigger.setAttribute("aria-expanded", String(open));
+          if (open) positionPanel();
+        }
+      }
+      function positionPanel() {
+        const frame = $("desktop").getBoundingClientRect();
+        const button = trigger.getBoundingClientRect();
+        const gutter = 8;
+        const maxWidth = Math.min(384, frame.width - 2 * gutter);
+        const end = Math.min(button.right, frame.right - gutter);
+        const x = Math.max(frame.left + gutter, end - maxWidth);
+        const y = button.bottom + 9;
+        panel.style.setProperty("--panel-x", `${x + scrollX}px`);
+        panel.style.setProperty("--panel-y", `${y + scrollY}px`);
+        panel.style.setProperty("--panel-width", `${maxWidth}px`);
+        panel.style.setProperty("--panel-height", `${frame.bottom - y - gutter}px`);
+      }
+      function providers() {
+        return sample.map((provider) => ({ ...provider, stale: provider.stale || (scenario === "offline" && provider.left !== null) }));
+      }
+      function label(provider) {
+        const pct = provider.left === null ? "—" : `${provider.left}%`;
+        const note = provider.stale ? "Stale" : provider.left === null ? "Unavailable" : "";
+        return `<span class="state"><strong class="value">${pct}</strong>${note ? `<small class="subline ${provider.stale ? "stale-label" : ""}">${note}</small>` : ""}</span>`;
+      }
+      function windows(provider, meters = false) {
+        if (!provider.windows.length) return `<p class="subline">${provider.note}</p>`;
+        return `<dl class="window-list">${provider.windows.map(([name, remaining, reset]) => `<div class="window-line"><dt><span class="window-name">${name}</span><span class="subline">${provider.stale ? `At last read: ${reset} to reset` : `Resets in ${reset}`}</span></dt>${meters ? `<dd class="track" aria-hidden="true"><i style="--amount:${remaining}%"></i></dd>` : ""}<dd class="window-value">${remaining}%</dd></div>`).join("")}</dl>`;
+      }
+      function numbersLayout(list) {
+        return list.map((provider, index) => `<details class="provider" data-index="${index}" ${expanded.has(index) ? "open" : ""}><summary class="quota-row"><span class="provider-title">${provider.name}</span>${label(provider)}${chevron}</summary><div class="window-list">${windows(provider)}</div></details>`).join("");
+      }
+      function metersLayout(list) {
+        return list.map((provider) => `<section class="provider group ${provider.stale ? "stale" : ""}" aria-label="${provider.name}"><div class="group-title"><span class="provider-title">${provider.name}</span>${provider.stale ? '<span class="subline stale-label">Stale</span>' : provider.left === null ? '<span class="subline">Unavailable</span>' : ""}</div>${windows(provider, true)}</section>`).join("");
+      }
+      function iconLayout(list) {
+        if (detail !== null) {
+          const provider = list[detail];
+          return `<section class="detail-page"><button class="panel-button" id="back" type="button">← Providers</button><h3 tabindex="-1" id="detail-title">${provider.name}</h3>${provider.stale ? '<p class="subline stale-label">Stale reading</p>' : provider.left === null ? '<p class="subline">Unavailable</p>' : ""}${windows(provider)}</section>`;
+        }
+        return list.map((provider, index) => `<div class="provider"><button class="drill-button" type="button" data-detail="${index}"><span class="provider-title">${provider.name}</span>${label(provider)}${chevron}</button></div>`).join("");
+      }
+      function draw() {
+        const list = providers();
+        const pins = list.filter((provider) => provider.pinned);
+        const showPins = scenario !== "empty" && variant !== "icon";
+        $("pins").innerHTML = showPins ? pins.map((provider) => variant === "meters"
+          ? `<span class="pin stack ${provider.stale ? "old" : ""}"><abbr>${provider.short}</abbr><span class="mini-track"><i style="--amount:${provider.left}%"></i></span></span>`
+          : `<span class="pin ${provider.stale ? "old" : ""}"><abbr>${provider.short}</abbr><b>${provider.left}%</b></span>`).join("") : "";
+        trigger.setAttribute("aria-label", showPins ? `Quota details: ${pins.map((p) => `${p.name} ${p.left}% remaining${p.stale ? ", stale" : ""}`).join("; ")}` : "Quota details");
+        $("panel-subtitle").textContent = scenario === "offline" ? "Offline sample · last readings" : variants[variant][2];
+        $("variant-caption").replaceChildren(Object.assign(document.createElement("strong"), { textContent: `${variants[variant][0]}. ` }), variants[variant][1]);
+        if (scenario === "empty") {
+          body.innerHTML = '<div class="empty"><p><strong>No readings yet</strong></p><p>Refresh to load a sample quota snapshot.</p></div>';
+        } else {
+          body.innerHTML = { numbers: numbersLayout, meters: metersLayout, icon: iconLayout }[variant](list);
+        }
+        updateReadStatus();
+        document.querySelectorAll(".scenario").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.state === scenario)));
+        document.querySelectorAll(".switcher [data-variant]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.variant === variant)));
+        positionPanel();
+      }
+      function updateReadStatus() {
+        $("read-status").textContent = refreshTimer !== undefined ? "Refreshing sample…"
+          : scenario === "offline" ? "Offline · showing last known values"
+          : scenario === "empty" ? "Waiting for first read"
+          : checked ? "Sample refreshed just now" : "Sample snapshot";
+      }
+      function chooseVariant(next, updateURL = true) {
+        variant = next;
+        detail = null;
+        if (updateURL) {
+          const url = new URL(location.href);
+          url.searchParams.set("variant", variant);
+          try { history.replaceState(null, "", url); } catch { location.search = url.search; return; }
+        }
+        draw();
+        setPanel(true);
+      }
+      function stepVariant(step) {
+        chooseVariant(options[(options.indexOf(variant) + step + options.length) % options.length]);
+      }
+      $("previous").addEventListener("click", () => stepVariant(-1));
+      $("next").addEventListener("click", () => stepVariant(1));
+      document.querySelectorAll(".switcher [data-variant]").forEach((button) => button.addEventListener("click", () => chooseVariant(button.dataset.variant)));
+      document.querySelectorAll(".scenario").forEach((button) => button.addEventListener("click", () => {
+        clearTimeout(refreshTimer);
+        refreshTimer = undefined;
+        refresh.removeAttribute("aria-disabled");
+        scenario = button.dataset.state;
+        detail = null;
+        checked = false;
+        draw();
+        setPanel(true);
+      }));
+      body.addEventListener("toggle", (event) => {
+        if (!(event.target instanceof HTMLDetailsElement) || !event.target.isConnected) return;
+        const index = Number(event.target.dataset.index);
+        if (event.target.open) expanded.add(index);
+        else expanded.delete(index);
+      }, true);
+      body.addEventListener("click", (event) => {
+        const row = event.target.closest("[data-detail]");
+        if (row) {
+          detail = Number(row.dataset.detail);
+          returnTo = detail;
+          draw();
+          $("detail-title").focus();
+        } else if (event.target.closest("#back")) {
+          detail = null;
+          draw();
+          body.querySelector(`[data-detail="${returnTo}"]`).focus();
+        }
+      });
+      refresh.addEventListener("click", () => {
+        if (refreshTimer !== undefined) return;
+        refresh.setAttribute("aria-disabled", "true");
+        refreshTimer = setTimeout(() => {
+          refreshTimer = undefined;
+          refresh.removeAttribute("aria-disabled");
+          checked = scenario !== "offline";
+          if (scenario === "empty") {
+            scenario = "mixed";
+            draw();
+          } else {
+            updateReadStatus();
+          }
+        }, 450);
+        updateReadStatus();
+      });
+      panel.addEventListener("toggle", () => trigger.setAttribute("aria-expanded", String(panelOpen())));
+      window.addEventListener("resize", positionPanel);
+      if (!prefersNativePopover) {
+        trigger.addEventListener("click", () => setPanel(!panelOpen()));
+        document.addEventListener("click", (event) => {
+          if (!panel.contains(event.target) && !event.target.closest("#quota-trigger, .switcher, .scenarios")) setPanel(false);
+        });
+      }
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && panelOpen()) {
+          event.preventDefault();
+          setPanel(false);
+          trigger.focus({ preventScroll: true });
+        } else if (!event.altKey && !event.ctrlKey && !event.metaKey && !panel.contains(event.target) && !event.target.closest("input, textarea, select, [contenteditable]")) {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            stepVariant(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }
+      });
+      chooseVariant(variant, false);
+    </script>
+  </body>
+</html>
