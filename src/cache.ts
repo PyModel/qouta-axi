@@ -7,13 +7,7 @@ import {
   ensurePrivateParent,
   readUntracedJsonFile,
 } from "./lib/fs.js";
-import { kimiReadingContextId } from "./providers/kimi-cache-context.js";
-import { commandCodeReadingContextId } from "./providers/commandcode-cache-context.js";
-import { devinReadingContextId } from "./providers/devin-cache-context.js";
-import { elevenLabsReadingContextId } from "./providers/elevenlabs-cache-context.js";
-import { miniMaxReadingContextId } from "./providers/minimax-cache-context.js";
-import { museReadingContextId } from "./providers/muse-cache-context.js";
-import { zaiReadingContextId } from "./providers/zai-cache-context.js";
+import { emptyObservations, readingContextId } from "./lib/reading-context.js";
 import { copilotGithubHost } from "./providers/copilot-host.js";
 import { isPiCodexSource } from "./providers/pi-codex-credential.js";
 import { fetchLockPath, withLockSync } from "./lib/fetch-lock.js";
@@ -66,57 +60,23 @@ const CACHE_SCHEMA_VERSION = 3;
 const DEFAULT_ACCOUNT_KEY = "default";
 const CREDENTIAL_CONTEXT_ID = /^[a-f0-9]{64}$/;
 
-/**
- * Providers whose snapshots record which account they belong to, because the
- * cache slot alone does not say: a Claude profile selects the credential store,
- * a Kimi Code `config.toml` selects the deployment, Command Code's `whoami`
- * identifies the source-plus-account pair, an ElevenLabs API key is itself the
- * account, MiniMax stamps by credential source plus deployment host, a Muse
- * credential is the only local thing naming its subscription, and a Codex slot
- * can be signed in to another ChatGPT account. A snapshot from one such context
- * says nothing about another, so each is stamped on write and checked on stale
- * reuse - strictly for Claude, Kimi, Command Code, MiniMax, ElevenLabs, Devin,
- * and Muse, whose identity a reading always has (and which skip write and clear
- * when that identity is missing). Codex can write an unstamped snapshot, but
- * stale reuse requires a matching stored account id. Z.AI likewise requires an
- * identity, stamped on the reading from the key that actually answered.
- *
- * How that stamp is obtained is not the same question for each. A Claude
- * profile is fixed by this process's own environment, so deriving it here reads
- * the same selection the reading used. Kimi's is not derivable here at all.
- * Kimi Code rewrites `config.toml` on login, so a read taken after the quota
- * request has returned can describe a deployment the numbers never came from;
- * and a Kimi reading need not come from that configuration in the first place,
- * because Pi brokers a credential for the default endpoint while naming no
- * deployment. Kimi therefore reports the identity of whatever actually produced
- * its reading. Command Code likewise publishes the source-plus-account identity
- * `whoami` established, rather than deriving one here. Codex's slot is not local configuration either: a failed probe
- * can only name the accounts the credentials still store, so the stamp is the
- * stored id of the one credential that answered (not the vendor's response id,
- * which can differ while the token is the same) hashed because the cache holds
- * no account identity in the clear. MiniMax publishes the answering credential
- * source plus the deployment host its resolution implies. ElevenLabs publishes
- * a one-way digest of the key that answered, because that key is the only thing
- * naming the subscription and its single slot would otherwise be shared by
- * every key. Devin publishes the answering source, host, and a one-way digest
- * of the session token, because a new login replaces that token. Muse publishes
- * the same kind of digest for the credential that answered, and additionally
- * reuses its own fresh snapshot inside the key-endpoint interval, so that
- * stamp is what keeps a replayed reading on the credential that produced it.
- */
+// A provider slot may outlive a login or deployment. Keep the opaque identity
+// of the source that answered: re-reading Kimi config here, for example, could
+// attribute a delayed write to a login that never produced those numbers.
+// Codex permits an unstamped write but requires a stored-account match for stale reuse.
 const CONTEXT_SCOPED_PROVIDERS: Partial<
   Record<ProviderId, (provider: ProviderQuota) => string | undefined>
 > = {
   claude: claudeReadingContextId,
-  kimi: kimiReadingContextId,
-  commandcode: commandCodeReadingContextId,
-  elevenlabs: elevenLabsReadingContextId,
-  devin: devinReadingContextId,
+  kimi: readingContextId,
+  commandcode: readingContextId,
+  elevenlabs: readingContextId,
+  devin: readingContextId,
   codex: codexStampContextId,
-  minimax: miniMaxReadingContextId,
-  muse: museReadingContextId,
+  minimax: readingContextId,
+  muse: readingContextId,
   copilot: copilotReadingContextId,
-  zai: zaiReadingContextId,
+  zai: readingContextId,
 };
 
 export function copilotCacheContextId(host: string): string {
@@ -651,20 +611,26 @@ export function writeCachedProviders(
   const providers = fresh
     .flatMap((provider) => [provider, ...supersededReadings(provider)])
     .filter((provider) => !isCacheExcluded(provider));
-  const emptyReadings = providers.filter(
-    (provider) =>
-      provider.state.status === "fresh" &&
-      provider.windows.length === 0 &&
-      !missingRequiredContext(provider.provider),
-  );
-  const clearProviders = new Set(emptyReadings.map(cacheIdentity));
-  // One Claude profile can hold a plain slot and an opted-in lane slot, so a
-  // confirmed-empty reading clears every slot its profile context wrote
-  const clearClaudeContexts = new Set(
-    emptyReadings
-      .filter((provider) => provider.provider === "claude")
-      .map(claudeReadingContextId),
-  );
+  const clears = providers.flatMap((reading) => {
+    if (reading.state.status !== "fresh" || reading.windows.length) return [];
+    const scope = CONTEXT_SCOPED_PROVIDERS[reading.provider];
+    const unscoped = !scope || reading.provider === "codex";
+    const observations = emptyObservations(reading) ?? [
+      {
+        contextId: scope?.(reading),
+        observedAt: Date.parse(reading.state.refreshedAt ?? readingAt),
+      },
+    ];
+    return observations
+      .filter(({ contextId }) => unscoped || contextId)
+      .map(({ contextId, observedAt }) => ({
+        slot: cacheIdentity(reading),
+        contextId,
+        observedAt,
+        unscoped,
+        claudeProfile: reading.provider === "claude" ? contextId : undefined,
+      }));
+  });
   const cacheable = providers
     .map((provider) => {
       const record = toCacheProvider(provider);
@@ -674,23 +640,44 @@ export function writeCachedProviders(
     .filter((provider): provider is CachedProvider => Boolean(provider));
   // Taking the lock creates the cache directory, so a reading that writes
   // and clears nothing must leave no trace on disk
-  if (cacheable.length === 0 && clearProviders.size === 0) return;
+  if (cacheable.length === 0 && clears.length === 0) return;
 
   withCacheWriteLock(() => {
     const byProvider = new Map<string, CachedProvider>();
-    let clearedExisting = false;
-    for (const provider of readCacheProviders()) {
+    let changedExisting = false;
+    for (const record of readCacheProviders()) {
+      const slot = cacheIdentity(record.snapshot);
+      const observedAt = Date.parse(record.snapshot.state.refreshedAt ?? "");
+      const relevant = clears.filter(
+        (clear) =>
+          !(clear.observedAt < observedAt) &&
+          (clear.slot === slot ||
+            (record.snapshot.provider === "claude" &&
+              clear.claudeProfile !== undefined &&
+              clear.claudeProfile === record.credentialContextId)),
+      );
       if (
-        clearProviders.has(cacheIdentity(provider.snapshot)) ||
-        (provider.snapshot.provider === "claude" &&
-          clearClaudeContexts.has(provider.credentialContextId ?? ""))
+        relevant.some(
+          (clear) =>
+            clear.unscoped || clear.contextId === record.credentialContextId,
+        )
       ) {
-        clearedExisting = true;
+        changedExisting = true;
         continue;
       }
-      byProvider.set(cacheIdentity(provider.snapshot), provider);
+      // Another source answered empty under the same local selection. Its
+      // sibling's windows may still be used for matched stale fallback, not as fresh.
+      if (
+        relevant.length &&
+        record.reuse &&
+        record.reuse.context === reuseContextId()
+      ) {
+        delete record.reuse;
+        changedExisting = true;
+      }
+      byProvider.set(slot, record);
     }
-    if (cacheable.length === 0 && !clearedExisting) return;
+    if (cacheable.length === 0 && !changedExisting) return;
     for (const provider of cacheable)
       byProvider.set(cacheIdentity(provider.snapshot), provider);
     const merged = [...byProvider.values()].sort(
@@ -937,9 +924,7 @@ function toCacheProvider(provider: ProviderQuota): CachedProvider | undefined {
     (snapshot as SubscriptionStampedQuota)[SUBSCRIPTION_IDENTITY] =
       subscription;
   const contextId = CONTEXT_SCOPED_PROVIDERS[provider.provider]?.(provider);
-  // Claude, Kimi, Command Code, MiniMax, ElevenLabs, Devin, and Muse require a
-  // published identity; Codex stamps are optional at write time, but an unstamped
-  // snapshot cannot be served as stale.
+  // Codex accepts unstamped writes but never serves them as stale.
   if (
     provider.provider !== "codex" &&
     CONTEXT_SCOPED_PROVIDERS[provider.provider] &&
@@ -950,15 +935,6 @@ function toCacheProvider(provider: ProviderQuota): CachedProvider | undefined {
     snapshot,
     ...(contextId ? { credentialContextId: contextId } : {}),
   };
-}
-
-function missingRequiredContext(provider: ProviderId): boolean {
-  // Codex stamps are optional; Claude, Kimi, Command Code, MiniMax,
-  // ElevenLabs, Devin, and Muse must not clear when the current reading has
-  // no published context identity.
-  if (provider === "codex") return false;
-  const scope = CONTEXT_SCOPED_PROVIDERS[provider];
-  return scope !== undefined && !scope({ provider } as ProviderQuota);
 }
 
 function serializeCachedProvider(

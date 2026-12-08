@@ -1,8 +1,8 @@
-import { open } from "node:fs/promises";
+import { readBoundedFile } from "../lib/fs.js";
 import { homedir } from "node:os";
 import { classifyPiAuthEntry } from "../lib/pi-auth-store.js";
 import { resolvePiAuthFilePath } from "../lib/pi-agent-dir.js";
-import { traceInput } from "../lib/input-trace.js";
+import { usableLiteralSecret } from "../lib/secret.js";
 
 const PI_PROVIDER_ID = "xai";
 const AUTH_FILE_LIMIT_BYTES = 64 * 1024;
@@ -153,25 +153,6 @@ function authFilePath(dependencies: BrokerDependencies): string {
   );
 }
 
-function usableLiteralSecret(value: unknown): string | undefined {
-  if (typeof value !== "string" || value.trim().length === 0) {
-    return undefined;
-  }
-  // Reject environment, template, and command references without resolving them.
-  if (value.startsWith("!") || value.includes("$")) {
-    return undefined;
-  }
-  if (
-    [...value].some((character) => {
-      const code = character.charCodeAt(0);
-      return code <= 0x1f || code === 0x7f;
-    })
-  ) {
-    return undefined;
-  }
-  return value;
-}
-
 function timestampMs(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) {
     // Pi stores OAuth expiry as epoch milliseconds.
@@ -186,31 +167,6 @@ function timestampMs(value: unknown): number | undefined {
     return Number.isNaN(parsed) ? undefined : parsed;
   }
   return undefined;
-}
-
-async function readBoundedFile(
-  path: string,
-  maxBytes: number,
-): Promise<Buffer> {
-  traceInput(path);
-  const file = await open(path, "r");
-  try {
-    const contents = new Uint8Array(maxBytes + 1);
-    let offset = 0;
-    while (offset < contents.byteLength) {
-      const { bytesRead } = await file.read(
-        contents,
-        offset,
-        contents.byteLength - offset,
-        null,
-      );
-      if (bytesRead === 0) break;
-      offset += bytesRead;
-    }
-    return Buffer.from(contents.buffer, contents.byteOffset, offset);
-  } finally {
-    await file.close();
-  }
 }
 
 function stringValue(value: unknown): string | undefined {

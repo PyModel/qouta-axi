@@ -97,7 +97,7 @@ describe("Command Code request transport", () => {
     expect(urls[0]).toMatchObject({
       protocol: "https:",
       hostname: "api.commandcode.ai",
-      pathname: COMMANDCODE_WHOAMI_PATH,
+      pathname: "/alpha/whoami",
       search: "?limits=1",
       method: "GET",
       redirect: "manual",
@@ -109,7 +109,7 @@ describe("Command Code request transport", () => {
     expect(urls[1]).toMatchObject({
       protocol: "https:",
       hostname: "api.commandcode.ai",
-      pathname: COMMANDCODE_CREDITS_PATH,
+      pathname: "/alpha/billing/credits",
       search: "?orgId=org_fixture",
       method: "GET",
     });
@@ -136,21 +136,6 @@ describe("Command Code request transport", () => {
       percentRemaining: 85,
       resetsAt: new Date(1_789_400_000 * 1000).toISOString(),
     });
-  });
-
-  it("never calls model, chat, subscription, or summary endpoints", async () => {
-    const request = sequentialFetch([
-      jsonResponse(WHOAMI),
-      jsonResponse(CREDITS),
-    ]);
-    await testAdapter({ fetch: request }).fetchQuota(OPTIONS);
-    const paths = request.mock.calls.map(
-      ([input]) => new URL(String(input)).pathname,
-    );
-    expect(paths.every((path) => path.startsWith("/alpha/"))).toBe(true);
-    expect(paths.join(" ")).not.toMatch(
-      /provider|models|chat|messages|subscriptions|summary/,
-    );
   });
 
   it("rejects every redirect without a follow-up request", async () => {

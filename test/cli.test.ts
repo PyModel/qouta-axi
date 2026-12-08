@@ -22,25 +22,7 @@ import type {
   QuotaAxiResponse,
 } from "../src/types.js";
 
-const originalClaudeProvider = PROVIDERS.claude;
-const originalCodexProvider = PROVIDERS.codex;
-const originalCursorProvider = PROVIDERS.cursor;
-const originalCopilotProvider = PROVIDERS.copilot;
-const originalGrokProvider = PROVIDERS.grok;
-const originalKimiProvider = PROVIDERS.kimi;
-const originalZaiProvider = PROVIDERS.zai;
-const originalAgyProvider = PROVIDERS.agy;
-const originalAlibabaProvider = PROVIDERS.alibaba;
-const originalOpenCodeGoProvider = PROVIDERS["opencode-go"];
-const originalCommandCodeProvider = PROVIDERS.commandcode;
-const originalMinimaxProvider = PROVIDERS.minimax;
-const originalMimoProvider = PROVIDERS.mimo;
-const originalDeepSeekProvider = PROVIDERS.deepseek;
-const originalOpenRouterProvider = PROVIDERS.openrouter;
-const originalElevenLabsProvider = PROVIDERS.elevenlabs;
-const originalDevinProvider = PROVIDERS.devin;
-const originalMuseProvider = PROVIDERS.muse;
-const originalHiggsfieldProvider = PROVIDERS.higgsfield;
+const originalProviders = { ...PROVIDERS };
 const originalXdgCacheHome = process.env.XDG_CACHE_HOME;
 const originalClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR;
 const originalCodexHome = process.env.CODEX_HOME;
@@ -56,25 +38,7 @@ const originalForceColor = process.env.FORCE_COLOR;
 let tempDir: string | undefined;
 
 afterEach(() => {
-  PROVIDERS.claude = originalClaudeProvider;
-  PROVIDERS.codex = originalCodexProvider;
-  PROVIDERS.cursor = originalCursorProvider;
-  PROVIDERS.copilot = originalCopilotProvider;
-  PROVIDERS.grok = originalGrokProvider;
-  PROVIDERS.kimi = originalKimiProvider;
-  PROVIDERS.zai = originalZaiProvider;
-  PROVIDERS.agy = originalAgyProvider;
-  PROVIDERS.alibaba = originalAlibabaProvider;
-  PROVIDERS["opencode-go"] = originalOpenCodeGoProvider;
-  PROVIDERS.commandcode = originalCommandCodeProvider;
-  PROVIDERS.minimax = originalMinimaxProvider;
-  PROVIDERS.mimo = originalMimoProvider;
-  PROVIDERS.deepseek = originalDeepSeekProvider;
-  PROVIDERS.openrouter = originalOpenRouterProvider;
-  PROVIDERS.elevenlabs = originalElevenLabsProvider;
-  PROVIDERS.devin = originalDevinProvider;
-  PROVIDERS.muse = originalMuseProvider;
-  PROVIDERS.higgsfield = originalHiggsfieldProvider;
+  Object.assign(PROVIDERS, originalProviders);
   vi.unstubAllGlobals();
   if (originalXdgCacheHome === undefined) delete process.env.XDG_CACHE_HOME;
   else process.env.XDG_CACHE_HOME = originalXdgCacheHome;
@@ -3069,22 +3033,9 @@ describe("CLI plumbing via the axi SDK", () => {
   });
 
   it("routes flag-before-auth invocations to auth", async () => {
-    PROVIDERS.claude = providerWithAuth("claude", "Claude");
-    PROVIDERS.codex = providerWithAuth("codex", "Codex");
-    PROVIDERS.cursor = providerWithAuth("cursor", "Cursor");
-    PROVIDERS.copilot = providerWithAuth("copilot", "GitHub Copilot");
-    PROVIDERS.grok = providerWithAuth("grok", "Grok");
-    PROVIDERS.kimi = providerWithAuth("kimi", "Kimi");
-    PROVIDERS.zai = providerWithAuth("zai", "Z.AI");
-    PROVIDERS.agy = providerWithAuth("agy", "Antigravity");
-    PROVIDERS.alibaba = providerWithAuth("alibaba", "Alibaba Coding Plan");
-    PROVIDERS["opencode-go"] = providerWithAuth("opencode-go", "OpenCode Go");
-    PROVIDERS.commandcode = providerWithAuth("commandcode", "Command Code");
-    PROVIDERS.minimax = providerWithAuth("minimax", "MiniMax");
-    PROVIDERS.mimo = providerWithAuth("mimo", "MiMo");
-    PROVIDERS.deepseek = providerWithAuth("deepseek", "DeepSeek");
-    PROVIDERS.openrouter = providerWithAuth("openrouter", "OpenRouter");
-    PROVIDERS.higgsfield = providerWithAuth("higgsfield", "Higgsfield");
+    for (const { id, label } of Object.values(originalProviders)) {
+      PROVIDERS[id] = providerWithAuth(id, label);
+    }
 
     const output = await capture(["--allow-keychain-prompt", "auth"]);
     expect(output).toContain(

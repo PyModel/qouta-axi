@@ -1,4 +1,8 @@
 import {
+  createResponseBodyLifetime,
+  type ResponseBodyLifetime,
+} from "../lib/response-body-lifetime.js";
+import {
   deleteCachedProvider as deleteCachedProviderFromDisk,
   readCachedElevenLabsProvider as readCachedProviderFromDisk,
 } from "../cache.js";
@@ -17,11 +21,8 @@ import type {
 } from "../types.js";
 import { VERSION } from "../version.js";
 import { servableStaleWindows } from "./common.js";
-import {
-  clearElevenLabsReadingContextId,
-  elevenLabsCacheContextId,
-  publishElevenLabsReadingContextId,
-} from "./elevenlabs-cache-context.js";
+import { stampReadingContext } from "../lib/reading-context.js";
+import { elevenLabsCacheContextId } from "./elevenlabs-cache-context.js";
 
 export const ELEVENLABS_API_ORIGIN = "https://api.elevenlabs.io";
 export const ELEVENLABS_SUBSCRIPTION_PATH = "/v1/user/subscription";
@@ -95,11 +96,6 @@ type ElevenLabsFailureOptions = {
   definitiveAuth?: boolean;
   authUsable?: boolean;
   retryAfter?: string;
-};
-
-type ResponseBodyLifetime = {
-  markConsumed(): void;
-  cancel(action?: () => Promise<unknown> | undefined): Promise<void>;
 };
 
 export function createElevenLabsEnvSource(
@@ -194,7 +190,6 @@ async function acquireElevenLabsQuota(
   );
   const attempts: SourceAttempt[] = [];
   let cacheContextId: string | undefined;
-  clearElevenLabsReadingContextId();
 
   try {
     const resolution = resolveCredential(dependencies);
@@ -215,7 +210,6 @@ async function acquireElevenLabsQuota(
       ELEVENLABS_API_KEY_SOURCE,
       resolution.credential,
     );
-    publishElevenLabsReadingContextId(cacheContextId);
     attempts.push({ source: ELEVENLABS_API_KEY_SOURCE, status: "failed" });
 
     try {
@@ -232,21 +226,24 @@ async function acquireElevenLabsQuota(
         source: ELEVENLABS_API_KEY_SOURCE,
         status: "success",
       };
-      return {
-        provider: "elevenlabs",
-        label: LABEL,
-        source: "api",
-        ...(normalized.plan ? { plan: normalized.plan } : {}),
-        windows: normalized.windows,
-        state: {
-          status: "fresh",
-          stale: false,
-          authStatus: "usable",
-          refreshedAt: new Date(dependencies.now()).toISOString(),
-          sourcesTried: attempts.map(({ source }) => source),
+      return stampReadingContext(
+        {
+          provider: "elevenlabs",
+          label: LABEL,
+          source: "api",
+          ...(normalized.plan ? { plan: normalized.plan } : {}),
+          windows: normalized.windows,
+          state: {
+            status: "fresh",
+            stale: false,
+            authStatus: "usable",
+            refreshedAt: new Date(dependencies.now()).toISOString(),
+            sourcesTried: attempts.map(({ source }) => source),
+          },
+          attempts,
         },
-        attempts,
-      };
+        cacheContextId,
+      );
     } catch (error) {
       const failure = asElevenLabsFailure(error);
       attempts[attempts.length - 1] = {
@@ -670,25 +667,6 @@ async function readBodyChunk(
       },
     );
   });
-}
-
-function createResponseBodyLifetime(response: Response): ResponseBodyLifetime {
-  let consumed = false;
-  let cancellation: Promise<void> | undefined;
-
-  return {
-    markConsumed() {
-      if (!cancellation) consumed = true;
-    },
-    async cancel(action = () => response.body?.cancel()) {
-      if (consumed) return;
-      cancellation ??= Promise.resolve()
-        .then(action)
-        .then(() => undefined)
-        .catch(() => undefined);
-      await cancellation;
-    },
-  };
 }
 
 function waitForDeadline<T>(

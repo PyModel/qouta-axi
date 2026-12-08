@@ -1,15 +1,13 @@
 import { createHash } from "node:crypto";
-import { open } from "node:fs/promises";
+import { readBoundedFile } from "../lib/fs.js";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { publishKimiReadingContextId } from "./kimi-cache-context.js";
 import {
   type KimiCodeConfigSource,
   type KimiCodeEnvironment,
   kimiCredentialPath,
   resolveKimiCodeEnvironment,
 } from "./kimi-code-config.js";
-import { traceInput } from "../lib/input-trace.js";
 
 export const KIMI_CODE_CLI_CREDENTIAL_SOURCE = "kimi-code-cli";
 
@@ -119,13 +117,11 @@ export function createKimiCodeCliCredentialSource(
     const environment = resolveKimiCodeEnvironment(
       await readConfigSource(codeHome, dependencies),
     );
-    const selection: KimiCodeSelection = {
+    return {
       codeHome,
       environment,
       contextId: contextIdFor(codeHome, environment),
     };
-    publishKimiReadingContextId(selection.contextId);
-    return selection;
   };
 
   const inspect = async (): Promise<KimiCodeCliCredentialInspection> =>
@@ -282,31 +278,6 @@ async function readConfigSource(
   return contents.byteLength > CONFIG_FILE_LIMIT_BYTES
     ? { status: "unreadable" }
     : { status: "read", text: contents.toString("utf8") };
-}
-
-async function readBoundedFile(
-  path: string,
-  maxBytes: number,
-): Promise<Buffer> {
-  traceInput(path);
-  const file = await open(path, "r");
-  try {
-    const contents = new Uint8Array(maxBytes + 1);
-    let offset = 0;
-    while (offset < contents.byteLength) {
-      const { bytesRead } = await file.read(
-        contents,
-        offset,
-        contents.byteLength - offset,
-        null,
-      );
-      if (bytesRead === 0) break;
-      offset += bytesRead;
-    }
-    return Buffer.from(contents.buffer, contents.byteOffset, offset);
-  } finally {
-    await file.close();
-  }
 }
 
 function expirySeconds(value: unknown): number | undefined {

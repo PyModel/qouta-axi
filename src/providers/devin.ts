@@ -22,11 +22,8 @@ import type {
 import { VERSION } from "../version.js";
 import { staleFromCache } from "./common.js";
 import { selectCredential } from "./credential-selection.js";
-import {
-  clearDevinReadingContextId,
-  devinCacheContextId,
-  publishDevinReadingContextId,
-} from "./devin-cache-context.js";
+import { stampReadingContext } from "../lib/reading-context.js";
+import { devinCacheContextId } from "./devin-cache-context.js";
 import { traceInput } from "../lib/input-trace.js";
 
 export const DEVIN_API_ORIGIN = "https://server.codeium.com";
@@ -317,7 +314,6 @@ async function acquireDevinQuota(
   const attempts: SourceAttempt[] = [];
   let rejectedContextId: string | undefined;
   let rejectedFailure: DevinFailure | undefined;
-  clearDevinReadingContextId();
 
   try {
     for (const source of dependencies.sources) {
@@ -379,7 +375,6 @@ async function acquireDevinQuota(
         resolution.credential.origin,
         resolution.credential.token,
       );
-      publishDevinReadingContextId(contextId);
       let emptyReading: NormalizedDevinPayload | undefined;
       const selection = await selectCredential(
         [
@@ -424,13 +419,19 @@ async function acquireDevinQuota(
 
       if (selection.outcome === "quota" && selection.result) {
         attempts.push({ source: source.name, status: "success" });
-        return freshReport(selection.result, attempts, dependencies);
+        return stampReadingContext(
+          freshReport(selection.result, attempts, dependencies),
+          contextId,
+        );
       }
       if (selection.outcome === "live_no_quota" && emptyReading) {
         // The credential is live and this source is the session identity.
         // Handover waits for a definitive rejection, not an empty quota body.
         attempts.push({ source: source.name, status: "success" });
-        return freshReport(emptyReading, attempts, dependencies);
+        return stampReadingContext(
+          freshReport(emptyReading, attempts, dependencies),
+          contextId,
+        );
       }
       if (selection.outcome === "transient") {
         attempts.push({

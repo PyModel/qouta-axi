@@ -10,6 +10,10 @@ import {
   readCachedZaiProvider as readCachedProviderFromDisk,
 } from "../cache.js";
 import { readJsonFileResult, type JsonFileReadResult } from "../lib/fs.js";
+import {
+  createResponseBodyLifetime,
+  type ResponseBodyLifetime,
+} from "../lib/response-body-lifetime.js";
 import { providerFetch } from "../lib/http.js";
 import { resolvePiAuthFilePath } from "../lib/pi-agent-dir.js";
 import { classifyPiAuthEntry } from "../lib/pi-auth-store.js";
@@ -26,10 +30,8 @@ import type {
 } from "../types.js";
 import { VERSION } from "../version.js";
 import { servableStaleWindows, servableUntrustedWindowIds } from "./common.js";
-import {
-  stampZaiReadingContext,
-  zaiCacheContextId,
-} from "./zai-cache-context.js";
+import { stampReadingContext } from "../lib/reading-context.js";
+import { zaiCacheContextId } from "./zai-cache-context.js";
 
 const ZAI_QUOTA_PATH = "/api/monitor/usage/quota/limit";
 const OPERATION_DEADLINE_MS = 15_000;
@@ -103,11 +105,6 @@ type ZaiFailureOptions = {
   staleEligible?: boolean;
   definitiveAuth?: boolean;
   retryAfter?: string;
-};
-
-type ResponseBodyLifetime = {
-  markConsumed(): void;
-  cancel(action?: () => Promise<unknown> | undefined): Promise<void>;
 };
 
 export function opencodeAuthFilePath(): string {
@@ -288,7 +285,7 @@ async function acquireZaiQuota(
           source: name,
           status: "success",
         };
-        return stampZaiReadingContext(
+        return stampReadingContext(
           {
             provider: "zai",
             label: "Z.AI",
@@ -644,25 +641,6 @@ async function readBodyChunk(
       },
     );
   });
-}
-
-function createResponseBodyLifetime(response: Response): ResponseBodyLifetime {
-  let consumed = false;
-  let cancellation: Promise<void> | undefined;
-
-  return {
-    markConsumed() {
-      if (!cancellation) consumed = true;
-    },
-    async cancel(action = () => response.body?.cancel()) {
-      if (consumed) return;
-      cancellation ??= Promise.resolve()
-        .then(action)
-        .then(() => undefined)
-        .catch(() => undefined);
-      await cancellation;
-    },
-  };
 }
 
 export function normalizeZaiPayload(payload: unknown): NormalizedZaiPayload {

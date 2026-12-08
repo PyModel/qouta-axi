@@ -338,7 +338,6 @@ describe("Pi Kimi credential broker", () => {
     expect(implementation).not.toContain("InMemoryCredentialStore");
     expect(implementation).not.toContain("readStoredCredential");
     expect(packageJson).not.toMatch(/@earendil-works\/pi-/);
-    expect(implementation).toContain('open(path, "r")');
   });
 
   it("resolves a stored OAuth access token without refreshing it", async () => {

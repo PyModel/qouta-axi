@@ -1,9 +1,9 @@
-import { open } from "node:fs/promises";
+import { readBoundedFile } from "../lib/fs.js";
 import { homedir } from "node:os";
 import { resolvePiAuthFilePath } from "../lib/pi-agent-dir.js";
 import { classifyPiAuthEntry } from "../lib/pi-auth-store.js";
 import type { ProviderSource } from "../types.js";
-import { traceInput } from "../lib/input-trace.js";
+import { usableLiteralSecret } from "../lib/secret.js";
 
 export const PI_CODEX_BUILTIN_ID = "openai-codex";
 const AUTH_FILE_LIMIT_BYTES = 64 * 1024;
@@ -202,8 +202,8 @@ async function resolveCredential(
       : { status: "unsupported" };
   }
 
-  const accessToken = usableLiteral(entry.access);
-  const accountId = usableLiteral(entry.accountId);
+  const accessToken = usableLiteralSecret(entry.access);
+  const accountId = usableLiteralSecret(entry.accountId);
   const expiresAtMs = millisecondTimestamp(entry.expires);
   if (
     accessToken === undefined ||
@@ -233,52 +233,12 @@ function authFilePath(dependencies: BrokerDependencies): string {
   );
 }
 
-function usableLiteral(value: unknown): string | undefined {
-  if (typeof value !== "string" || value.trim().length === 0) return undefined;
-  // Reject environment, template, and command references without resolving them.
-  if (value.startsWith("!") || value.includes("$")) return undefined;
-  if (
-    [...value].some((character) => {
-      const code = character.charCodeAt(0);
-      return code <= 0x1f || code === 0x7f;
-    })
-  ) {
-    return undefined;
-  }
-  return value;
-}
-
 function millisecondTimestamp(value: unknown): number | undefined {
   return typeof value === "number" &&
     Number.isSafeInteger(value) &&
     value >= MINIMUM_MILLISECOND_EPOCH
     ? value
     : undefined;
-}
-
-async function readBoundedFile(
-  path: string,
-  maxBytes: number,
-): Promise<Buffer> {
-  traceInput(path);
-  const file = await open(path, "r");
-  try {
-    const contents = new Uint8Array(maxBytes + 1);
-    let offset = 0;
-    while (offset < contents.byteLength) {
-      const { bytesRead } = await file.read(
-        contents,
-        offset,
-        contents.byteLength - offset,
-        null,
-      );
-      if (bytesRead === 0) break;
-      offset += bytesRead;
-    }
-    return Buffer.from(contents.buffer, contents.byteOffset, offset);
-  } finally {
-    await file.close();
-  }
 }
 
 function stringValue(value: unknown): string | undefined {

@@ -12,6 +12,9 @@ for (const name of [
   "ALL_PROXY",
   "all_proxy",
   "CLAUDE_SECURESTORAGE_CONFIG_DIR",
+  "QUOTA_AXI_CODEX_HOMES",
+  "QUOTA_AXI_CLAUDE_SWAP",
+  "ELEVENLABS_API_KEY",
 ]) {
   delete process.env[name];
 }

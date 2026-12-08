@@ -17,11 +17,7 @@ import { museAdapter } from "./muse.js";
 import { deepseekAdapter } from "./deepseek.js";
 import { openrouterAdapter } from "./openrouter.js";
 import { zaiAdapter } from "./zai.js";
-import {
-  PROVIDER_IDS,
-  type ProviderAdapter,
-  type ProviderId,
-} from "../types.js";
+import type { ProviderAdapter, ProviderId } from "../types.js";
 
 export const PROVIDERS: Record<ProviderId, ProviderAdapter> = {
   claude: claudeAdapter,
@@ -44,20 +40,3 @@ export const PROVIDERS: Record<ProviderId, ProviderAdapter> = {
   muse: museAdapter,
   higgsfield: higgsfieldAdapter,
 };
-
-export function parseProviders(value: string | undefined): ProviderId[] {
-  if (!value) return [...PROVIDER_IDS];
-  const providers = value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-  const invalid = providers.find((provider) => !isProviderId(provider));
-  if (invalid) {
-    throw new Error(`unsupported provider: ${invalid}`);
-  }
-  return [...new Set(providers)] as ProviderId[];
-}
-
-function isProviderId(value: string): value is ProviderId {
-  return PROVIDER_IDS.includes(value as ProviderId);
-}

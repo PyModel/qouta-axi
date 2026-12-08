@@ -1,7 +1,10 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { writeCachedProviders } from "../../src/cache.js";
+import {
+  readCachedElevenLabsProvider,
+  writeCachedProviders,
+} from "../../src/cache.js";
 import { withQuotaSemantics } from "../../src/interpretation.js";
 import {
   createElevenLabsAdapter,
@@ -530,6 +533,38 @@ describe("ElevenLabs quota semantics", () => {
 });
 
 describe("ElevenLabs cache identity", () => {
+  it("keeps delayed writes and clears bound to the answering key", async () => {
+    const directory = mkdtempSync(join(process.cwd(), ".elevenlabs-cache-"));
+    vi.stubEnv("XDG_CACHE_HOME", directory);
+    try {
+      const read = (key: string, payload: unknown) =>
+        testAdapter({
+          envSource: envSource(key),
+          fetch: sequentialFetch([jsonResponse(payload)]),
+        }).fetchQuota(OPTIONS);
+      const first = await read(SYNTHETIC_KEY, SUBSCRIPTION);
+      const empty = await read(SYNTHETIC_KEY, ENTITLEMENT_ONLY);
+      const second = await read(OTHER_KEY, SUBSCRIPTION);
+      const id = (key: string) =>
+        elevenLabsCacheContextId(ELEVENLABS_API_KEY_SOURCE, key);
+      writeCachedProviders([{ ...first }]);
+      expect(readCachedElevenLabsProvider(id(SYNTHETIC_KEY))?.windows).toEqual(
+        first.windows,
+      );
+      writeCachedProviders([second]);
+      expect(readCachedElevenLabsProvider(id(OTHER_KEY))?.windows).toEqual(
+        second.windows,
+      );
+      writeCachedProviders([empty]);
+      expect(readCachedElevenLabsProvider(id(OTHER_KEY))?.windows).toEqual(
+        second.windows,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it.each([
     ["absent key", undefined, true],
     ["invalid local key", "$OTHER", true],

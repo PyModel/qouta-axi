@@ -29,25 +29,14 @@ import {
 import { inputsDigest } from "../src/lib/input-trace.js";
 import { annotateQuotaAdvice } from "../src/advice.js";
 import { cacheFilePath, claudeCredentialContextId } from "../src/lib/fs.js";
-import {
-  clearCommandCodeReadingContextId,
-  commandCodeCacheContextId,
-  publishCommandCodeReadingContextId,
-} from "../src/providers/commandcode-cache-context.js";
+import { commandCodeCacheContextId } from "../src/providers/commandcode-cache-context.js";
 import { staleFromCache } from "../src/providers/common.js";
 import { withQuotaSemantics } from "../src/interpretation.js";
 import { createKimiCodeCliCredentialSource } from "../src/providers/kimi-code-cli-credential.js";
 import { createKimiAdapter } from "../src/providers/kimi.js";
-import {
-  clearDevinReadingContextId,
-  devinCacheContextId,
-  publishDevinReadingContextId,
-} from "../src/providers/devin-cache-context.js";
-import { publishMiniMaxReadingContextId } from "../src/providers/minimax-cache-context.js";
-import {
-  stampZaiReadingContext,
-  zaiCacheContextId,
-} from "../src/providers/zai-cache-context.js";
+import { devinCacheContextId } from "../src/providers/devin-cache-context.js";
+import { stampReadingContext } from "../src/lib/reading-context.js";
+import { zaiCacheContextId } from "../src/providers/zai-cache-context.js";
 import type { ProviderId, ProviderQuota } from "../src/types.js";
 
 const originalXdgCacheHome = process.env.XDG_CACHE_HOME;
@@ -65,8 +54,6 @@ afterEach(() => {
   else process.env.KIMI_CODE_HOME = originalKimiCodeHome;
   if (tempDir) rmSync(tempDir, { recursive: true, force: true });
   tempDir = undefined;
-  clearCommandCodeReadingContextId();
-  clearDevinReadingContextId();
 });
 
 describe("quota cache", () => {
@@ -74,8 +61,8 @@ describe("quota cache", () => {
     useTempCache();
     const firstContext = zaiCacheContextId("dummy-zai-account-a");
     const secondContext = zaiCacheContextId("dummy-zai-account-b");
-    const first = stampZaiReadingContext(quota("zai", 42), firstContext);
-    const second = stampZaiReadingContext(quota("zai", 80), secondContext);
+    const first = stampReadingContext(quota("zai", 42), firstContext);
+    const second = stampReadingContext(quota("zai", 80), secondContext);
     writeCachedProviders([{ ...first }]);
     expect(readCachedZaiProvider(firstContext)?.windows[0]?.percentUsed).toBe(
       42,
@@ -94,7 +81,7 @@ describe("quota cache", () => {
   it("neither writes nor clears Z.AI quota without a reading identity", () => {
     useTempCache();
     const context = zaiCacheContextId("dummy-zai-account-a");
-    writeCachedProviders([stampZaiReadingContext(quota("zai", 42), context)]);
+    writeCachedProviders([stampReadingContext(quota("zai", 42), context)]);
     const before = readFileSync(cacheFilePath(), "utf8");
     writeCachedProviders([quota("zai", 80)]);
     const empty = quota("zai", 0);
@@ -624,7 +611,7 @@ api_key = "cache-context-must-not-depend-on-this-118"
     );
     const mainland = await selectKimiEnvironment();
 
-    writeCachedProviders([{ ...quota("kimi", 42), source: "api" as const }]);
+    writeCachedProviders([stampReadingContext(quota("kimi", 42), mainland)]);
 
     const payload = JSON.parse(readFileSync(cacheFilePath(), "utf8")) as {
       providers: Array<{ credentialContext?: string }>;
@@ -674,6 +661,23 @@ default_model = "k2"
       '[providers."managed:kimi-code"]\nbase_url = "https://api.kimi.com/coding/v1"\n',
     );
     const readingEnvironment = await selectKimiEnvironment();
+    const reading = await createKimiAdapter({
+      broker: {
+        resolve: async () => ({ status: "missing" }),
+        inspect: async () => "missing",
+      },
+      cliCredentialSource: {
+        ...createKimiCodeCliCredentialSource(),
+        resolve: async () => ({
+          status: "available",
+          accessToken: "fixture",
+          baseUrl: "https://api.kimi.com/coding/v1",
+        }),
+      },
+      fetch: async () =>
+        Response.json({ usages: { limit_5h: { used_ratio: 0.42 } } }),
+      now: () => Date.parse("2026-09-21T23:55:00Z"),
+    }).fetchQuota({ allowKeychainPrompt: false, refreshCredentials: false });
 
     writeFileSync(
       config,
@@ -687,7 +691,7 @@ oauth_host = "https://auth.kimi.ai"
 `,
     );
 
-    writeCachedProviders([{ ...quota("kimi", 42), source: "api" as const }]);
+    writeCachedProviders([reading]);
 
     expect(readCachedKimiProvider(readingEnvironment)).toBeDefined();
     expect(
@@ -716,7 +720,15 @@ oauth_host = "https://auth.kimi.ai"
         }) as const,
       inspect: async () => "available" as const,
     };
-    const cliSource = createKimiCodeCliCredentialSource();
+    const cliSource = {
+      ...createKimiCodeCliCredentialSource(),
+      resolve: async () =>
+        ({
+          status: "available",
+          accessToken: "synthetic-cli-key",
+          baseUrl: "https://api.kimi.com/coding/v1",
+        }) as const,
+    };
     const readKimi = (respond: () => Response, at: string) =>
       createKimiAdapter({
         broker: piBroker,
@@ -767,8 +779,8 @@ oauth_host = "https://auth.kimi.ai"
       authStatus: "usable",
     });
     expect(noQuotaReport.windows).toEqual([]);
-
-    writeCachedProviders([noQuotaReport]);
+    expect(noQuotaReport.attempts?.length).toBe(2);
+    writeCachedProviders([{ ...noQuotaReport }]);
     expect(readCachedProvider("kimi")).toBeUndefined();
 
     const failed = await readKimi(() => {
@@ -780,13 +792,33 @@ oauth_host = "https://auth.kimi.ai"
     expect(readCachedProvider("kimi")).toBeUndefined();
   });
 
+  it("a newer foreign empty invalidates fresh reuse but preserves matched stale fallback", () => {
+    useTempCache();
+    const storedId = "a".repeat(64);
+    const stored = stampReadingContext(quota("kimi", 42), storedId);
+    const at = Date.parse(stored.state.refreshedAt!);
+    stampReadingInputs(stored, tracedInputs());
+    writeCachedProviders([stored], stored.state.refreshedAt);
+    const empty = stampReadingContext(
+      quotaWithoutWindows("kimi"),
+      "b".repeat(64),
+    );
+    empty.state.refreshedAt = new Date(at - 1000).toISOString();
+    writeCachedProviders([empty]);
+    expect(readReusableProviders("kimi", 90, at)?.[0]?.windows).toHaveLength(1);
+    empty.state.refreshedAt = new Date(at + 1000).toISOString();
+    writeCachedProviders([empty]);
+    expect(readReusableProviders("kimi", 90, at + 1000)).toBeUndefined();
+    expect(readCachedKimiProvider(storedId)?.windows[0]?.percentUsed).toBe(42);
+  });
+
   it("scopes MiniMax cache reuse to the reading's source and deployment", () => {
     useTempCache();
     const globalContext = "a".repeat(64);
     const otherContext = "b".repeat(64);
-    publishMiniMaxReadingContextId(globalContext);
-
-    writeCachedProviders([quota("minimax", 42)]);
+    writeCachedProviders([
+      stampReadingContext(quota("minimax", 42), globalContext),
+    ]);
 
     const payload = JSON.parse(readFileSync(cacheFilePath(), "utf8")) as {
       providers: Array<{ credentialContext?: string }>;
@@ -828,7 +860,7 @@ oauth_host = "https://auth.kimi.ai"
       ],
     };
 
-    writeCachedProviders([kimi]);
+    writeCachedProviders([stampReadingContext(kimi, "d".repeat(64))]);
 
     const bytes = readFileSync(cacheFilePath(), "utf8");
     expect(statSync(cacheFilePath()).mode & 0o777).toBe(0o600);
@@ -956,7 +988,11 @@ oauth_host = "https://auth.kimi.ai"
 
   it("deletes a definitive-auth provider while retaining other snapshots", () => {
     useTempCache();
-    writeCachedProviders([quota("claude", 10), quota("kimi", 20)]);
+    writeCachedProviders([
+      quota("claude", 10),
+      stampReadingContext(quota("kimi", 20), "d".repeat(64)),
+    ]);
+    expect(readCachedProvider("kimi")?.windows[0].percentUsed).toBe(20);
 
     deleteCachedProvider("kimi");
 
@@ -1026,10 +1062,10 @@ oauth_host = "https://auth.kimi.ai"
       "pi:commandcode",
       "org:fixture",
     );
-    publishCommandCodeReadingContextId(contextId);
-    writeCachedProviders([quota("commandcode", 40)]);
+    writeCachedProviders([
+      stampReadingContext(quota("commandcode", 40), contextId),
+    ]);
 
-    clearCommandCodeReadingContextId();
     writeCachedProviders([quota("commandcode", 5)]);
 
     const payload = JSON.parse(readFileSync(cacheFilePath(), "utf8")) as {
@@ -1055,10 +1091,10 @@ oauth_host = "https://auth.kimi.ai"
       "pi:commandcode",
       "org:fixture",
     );
-    publishCommandCodeReadingContextId(contextId);
-    writeCachedProviders([quota("commandcode", 40)]);
+    writeCachedProviders([
+      stampReadingContext(quota("commandcode", 40), contextId),
+    ]);
 
-    clearCommandCodeReadingContextId();
     writeCachedProviders([quotaWithoutWindows("commandcode")]);
 
     expect(
@@ -1072,9 +1108,12 @@ oauth_host = "https://auth.kimi.ai"
       "pi:commandcode",
       "org:fixture",
     );
-    publishCommandCodeReadingContextId(contextId);
-    writeCachedProviders([quota("commandcode", 40)]);
-    writeCachedProviders([quotaWithoutWindows("commandcode")]);
+    writeCachedProviders([
+      stampReadingContext(quota("commandcode", 40), contextId),
+    ]);
+    writeCachedProviders([
+      stampReadingContext(quotaWithoutWindows("commandcode"), contextId),
+    ]);
 
     expect(readCachedCommandCodeProvider(contextId)).toBeUndefined();
     expect(readCachedProvider("commandcode")).toBeUndefined();
@@ -1092,10 +1131,8 @@ oauth_host = "https://auth.kimi.ai"
       "https://server.codeium.com",
       "synthetic-devin-cache-key",
     );
-    publishDevinReadingContextId(contextId);
-    writeCachedProviders([quota("devin", 40)]);
+    writeCachedProviders([stampReadingContext(quota("devin", 40), contextId)]);
 
-    clearDevinReadingContextId();
     writeCachedProviders([quota("devin", 5)]);
 
     expect(readCachedDevinProvider(contextId)?.windows[0].percentUsed).toBe(40);
@@ -1110,9 +1147,10 @@ oauth_host = "https://auth.kimi.ai"
       "https://server.codeium.com",
       "synthetic-devin-cache-key",
     );
-    publishDevinReadingContextId(contextId);
-    writeCachedProviders([quota("devin", 40)]);
-    writeCachedProviders([quotaWithoutWindows("devin")]);
+    writeCachedProviders([stampReadingContext(quota("devin", 40), contextId)]);
+    writeCachedProviders([
+      stampReadingContext(quotaWithoutWindows("devin"), contextId),
+    ]);
 
     expect(readCachedDevinProvider(contextId)).toBeUndefined();
     expect(readCachedProvider("devin")).toBeUndefined();

@@ -1,3 +1,7 @@
+import {
+  createResponseBodyLifetime,
+  type ResponseBodyLifetime,
+} from "../lib/response-body-lifetime.js";
 import { createHash } from "node:crypto";
 import {
   deleteCachedProvider as deleteCachedProviderFromDisk,
@@ -16,7 +20,11 @@ import type {
 import { calendarMonthsBefore } from "../lib/time.js";
 import { VERSION } from "../version.js";
 import { servableStaleWindows, servableUntrustedWindowIds } from "./common.js";
-import { publishKimiReadingContextId } from "./kimi-cache-context.js";
+import {
+  stampReadingContext,
+  stampEmptyObservations,
+  type EmptyObservation,
+} from "../lib/reading-context.js";
 import {
   selectCredential,
   type CandidateLocalState,
@@ -117,11 +125,6 @@ type NormalizedDetail = {
   percentUsed: number;
   percentRemaining: number;
   resetsAt?: string;
-};
-
-type ResponseBodyLifetime = {
-  markConsumed(): void;
-  cancel(action?: () => Promise<unknown> | undefined): Promise<void>;
 };
 
 /**
@@ -314,12 +317,8 @@ async function acquireKimiQuota(
   const failures: KimiFailureRecord[] = [];
   /** The cache identity of the source being consulted, for the failure paths. */
   let cacheContextId: string | undefined;
-  /**
-   * Whether any source proved live but declared no quota-bearing field, so
-   * the outer loop still consults the sibling source (mirroring Grok's
-   * `live_no_quota` floor) instead of stopping on the first empty answer.
-   */
-  let sawLiveNoQuota = false;
+  // A sibling may still return windows. Keep the time each source actually answered.
+  const empty: EmptyObservation[] = [];
 
   try {
     /**
@@ -389,13 +388,11 @@ async function acquireKimiQuota(
               controller.signal,
               dependencies,
             );
-            /**
-             * These numbers belong to the source that produced them, so that is
-             * the identity they are cached under - not the Kimi Code
-             * environment, which a Pi reading never contacted.
-             */
-            if (cacheContextId) publishKimiReadingContextId(cacheContextId);
             if (outcome.kind === "no_quota") {
+              empty.push({
+                contextId: cacheContextId,
+                observedAt: outcome.observedAt,
+              });
               return { kind: "live_no_quota" };
             }
             report = outcome.result;
@@ -431,12 +428,13 @@ async function acquireKimiQuota(
           }
         },
       );
-      if (credentialSelection.outcome === "quota" && report) return report;
-      if (credentialSelection.outcome === "live_no_quota") {
-        sawLiveNoQuota = true;
-        if (controller.signal.aborted) break;
+      if (credentialSelection.outcome === "quota" && report)
+        return stampReadingContext(report, cacheContextId);
+      if (
+        credentialSelection.outcome === "live_no_quota" &&
+        !controller.signal.aborted
+      )
         continue;
-      }
       // Handover on credential problems only: a transport, decoding, or
       // server failure is about the request, so it is reported as-is.
       if (
@@ -447,9 +445,12 @@ async function acquireKimiQuota(
       }
     }
 
-    if (sawLiveNoQuota) {
-      return noQuotaReport(attempts, dependencies);
-    }
+    const lastEmpty = empty.at(-1);
+    if (lastEmpty)
+      return stampEmptyObservations(
+        noQuotaReport(attempts, lastEmpty.observedAt),
+        empty,
+      );
 
     const defining = definingFailure(failures);
     return failureReport(
@@ -608,8 +609,7 @@ function untrustedWindowId(diagnostic: KimiDiagnostic): string {
 
 type KimiReadOutcome =
   | { kind: "quota"; result: ProviderQuota }
-  /** The source answered live but declared no quota-bearing field. */
-  | { kind: "no_quota" };
+  | { kind: "no_quota"; observedAt: number };
 
 async function readKimiQuota(
   credential: string,
@@ -629,7 +629,7 @@ async function readKimiQuota(
   const normalized = normalizeKimiPayload(payload);
   attempts[attempts.length - 1] = { source, status: "success" };
   if (normalized.kind === "no_quota") {
-    return { kind: "no_quota" };
+    return { kind: "no_quota", observedAt: dependencies.now() };
   }
   const untrustedWindowIds = normalized.diagnostics.map(untrustedWindowId);
   const refreshedAt = new Date(dependencies.now()).toISOString();
@@ -845,7 +845,7 @@ function cliCredentialFailureFor(
  */
 function noQuotaReport(
   attempts: SourceAttempt[],
-  dependencies: KimiDependencies,
+  observedAt: number,
 ): ProviderQuota {
   return {
     provider: "kimi",
@@ -855,7 +855,7 @@ function noQuotaReport(
     state: {
       status: "fresh",
       stale: false,
-      refreshedAt: new Date(dependencies.now()).toISOString(),
+      refreshedAt: new Date(observedAt).toISOString(),
       authStatus: "usable",
       sourcesTried: attempts.map(({ source }) => source),
     },
@@ -1139,25 +1139,6 @@ async function readBodyChunk(
       },
     );
   });
-}
-
-function createResponseBodyLifetime(response: Response): ResponseBodyLifetime {
-  let consumed = false;
-  let cancellation: Promise<void> | undefined;
-
-  return {
-    markConsumed() {
-      if (!cancellation) consumed = true;
-    },
-    async cancel(action = () => response.body?.cancel()) {
-      if (consumed) return;
-      cancellation ??= Promise.resolve()
-        .then(action)
-        .then(() => undefined)
-        .catch(() => undefined);
-      await cancellation;
-    },
-  };
 }
 
 /**

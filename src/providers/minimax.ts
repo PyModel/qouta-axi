@@ -12,7 +12,7 @@ import { resolvePiAuthFilePath } from "../lib/pi-agent-dir.js";
 import { classifyPiAuthEntry } from "../lib/pi-auth-store.js";
 import { usableLiteralSecret } from "../lib/secret.js";
 import { clampPercent, retryAfterToIso } from "../lib/time.js";
-import { publishMiniMaxReadingContextId } from "./minimax-cache-context.js";
+import { stampReadingContext } from "../lib/reading-context.js";
 import type {
   AuthProviderReport,
   AuthSourceReport,
@@ -288,9 +288,6 @@ async function fetchQuotaWithDependencies(
         source: resolution.source,
         status: "success",
       });
-      publishMiniMaxReadingContextId(
-        miniMaxCacheContextId(resolution.source, resolution.baseUrl),
-      );
       const report = successProvider({
         provider: "minimax",
         label: LABEL,
@@ -305,7 +302,10 @@ async function fetchQuotaWithDependencies(
       if (normalized.untrustedWindowIds) {
         report.state.untrustedWindowIds = normalized.untrustedWindowIds;
       }
-      return report;
+      return stampReadingContext(
+        report,
+        miniMaxCacheContextId(resolution.source, resolution.baseUrl),
+      );
     } catch (error) {
       const failure =
         error instanceof MiniMaxFailure

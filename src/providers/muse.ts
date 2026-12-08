@@ -27,11 +27,8 @@ import {
   type CandidateResult,
   type CredentialCandidate,
 } from "./credential-selection.js";
-import {
-  clearMuseReadingContextId,
-  museCacheContextId,
-  publishMuseReadingContextId,
-} from "./muse-cache-context.js";
+import { stampReadingContext } from "../lib/reading-context.js";
+import { museCacheContextId } from "./muse-cache-context.js";
 import {
   isMuseKeychainSourceSupported,
   MUSE_KEYCHAIN_SOURCE,
@@ -374,7 +371,6 @@ async function acquireMuseQuota(
   dependencies: MuseDependencies,
   options: Pick<ProviderOptions, "allowKeychainPrompt">,
 ): Promise<ProviderQuota> {
-  clearMuseReadingContextId();
   const localAttempts = new Map<string, SourceAttempt>();
   const candidates: CredentialCandidate<MuseCandidate>[] = [];
   let localError: string | undefined;
@@ -442,10 +438,11 @@ async function acquireMuseQuota(
 
   if (selection.outcome === "quota" && selection.winner && selection.result) {
     const contextId = contexts.get(selection.winner.source);
-    if (contextId) publishMuseReadingContextId(contextId);
-    return selection.result.kind === "reused"
-      ? reusedReport(selection.result.snapshot, attempts, sourcesTried)
-      : freshReport(selection.result, attempts, sourcesTried);
+    const report =
+      selection.result.kind === "reused"
+        ? reusedReport(selection.result.snapshot, attempts, sourcesTried)
+        : freshReport(selection.result, attempts, sourcesTried);
+    return stampReadingContext(report, contextId);
   }
 
   if (selection.outcome === "transient") {
@@ -458,7 +455,6 @@ async function acquireMuseQuota(
         staleEligible: true,
       });
     const contextId = transient && contexts.get(transient.source);
-    if (contextId) publishMuseReadingContextId(contextId);
     return failureReport(failure, contextId, attempts, dependencies);
   }
 

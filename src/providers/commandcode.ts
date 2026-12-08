@@ -1,4 +1,8 @@
 import {
+  createResponseBodyLifetime,
+  type ResponseBodyLifetime,
+} from "../lib/response-body-lifetime.js";
+import {
   deleteCachedProvider as deleteCachedProviderFromDisk,
   readCachedCommandCodeProvider as readCachedProviderFromDisk,
 } from "../cache.js";
@@ -26,11 +30,8 @@ import {
   type CommandCodeEnvSource,
   type CommandCodeFileSource,
 } from "./commandcode-api-key.js";
-import {
-  clearCommandCodeReadingContextId,
-  commandCodeCacheContextId,
-  publishCommandCodeReadingContextId,
-} from "./commandcode-cache-context.js";
+import { stampReadingContext } from "../lib/reading-context.js";
+import { commandCodeCacheContextId } from "./commandcode-cache-context.js";
 import { servableStaleWindows, servableUntrustedWindowIds } from "./common.js";
 import {
   selectCredential,
@@ -98,11 +99,6 @@ type CommandCodeFailureOptions = {
   definitiveAuth?: boolean;
   authUsable?: boolean;
   retryAfter?: string;
-};
-
-type ResponseBodyLifetime = {
-  markConsumed(): void;
-  cancel(action?: () => Promise<unknown> | undefined): Promise<void>;
 };
 
 type WhoamiIdentity = {
@@ -243,7 +239,6 @@ async function acquireCommandCodeQuota(
   const attempts: SourceAttempt[] = [];
   const failures: FailureRecord[] = [];
   let cacheContextId: string | undefined;
-  clearCommandCodeReadingContextId();
 
   try {
     for (const source of COMMANDCODE_SOURCE_ORDER) {
@@ -284,9 +279,6 @@ async function acquireCommandCodeQuota(
             );
             report = reading.report;
             cacheContextId = reading.cacheContextId;
-            if (cacheContextId) {
-              publishCommandCodeReadingContextId(cacheContextId);
-            }
             return { kind: "quota", result: report };
           } catch (error) {
             const failure = asCommandCodeFailure(error);
@@ -307,7 +299,8 @@ async function acquireCommandCodeQuota(
           }
         },
       );
-      if (credentialSelection.outcome === "quota" && report) return report;
+      if (credentialSelection.outcome === "quota" && report)
+        return stampReadingContext(report, cacheContextId);
       if (
         credentialSelection.outcome !== "all_rejected" ||
         controller.signal.aborted
@@ -407,7 +400,6 @@ async function readCommandCodeQuota(
   const cacheContextId = identity.accountIdentity
     ? commandCodeCacheContextId(source, identity.accountIdentity)
     : undefined;
-  if (cacheContextId) publishCommandCodeReadingContextId(cacheContextId);
 
   let creditsPayload: unknown;
   try {
@@ -1189,25 +1181,6 @@ async function readBodyChunk(
       },
     );
   });
-}
-
-function createResponseBodyLifetime(response: Response): ResponseBodyLifetime {
-  let consumed = false;
-  let cancellation: Promise<void> | undefined;
-
-  return {
-    markConsumed() {
-      if (!cancellation) consumed = true;
-    },
-    async cancel(action = () => response.body?.cancel()) {
-      if (consumed) return;
-      cancellation ??= Promise.resolve()
-        .then(action)
-        .then(() => undefined)
-        .catch(() => undefined);
-      await cancellation;
-    },
-  };
 }
 
 function waitForDeadline<T>(
