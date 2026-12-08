@@ -80,7 +80,7 @@ final class QuotaStatusMenu: NSObject, NSMenuDelegate {
     let document = makeDocument(snapshot)
     // On first open reserve space for the pending result; subsequent sessions fit the current card.
     let height =
-      snapshot.groups.isEmpty && snapshot.refreshing ? max(180, document.height) : document.height
+      snapshot.activity == .loading ? max(180, document.height) : document.height
     let item = host(makeViewport(height: min(maximumCardHeight, height)))
     card = item
     setDocument(document, in: item, resetScroll: true)
@@ -88,7 +88,7 @@ final class QuotaStatusMenu: NSObject, NSMenuDelegate {
     menu.insertItem(.separator(), at: 3)
     menuNeedsUpdate(navigation)
     highlight(nil)
-    setRefreshEnabled(!snapshot.refreshing)
+    setRefreshEnabled(snapshot.activity == .idle)
   }
 
   func update(_ snapshot: QuotaMenuSnapshot) {
@@ -96,7 +96,7 @@ final class QuotaStatusMenu: NSObject, NSMenuDelegate {
     let previousSelection = selection
     self.snapshot = snapshot
     reconcileSelection()
-    setRefreshEnabled(!snapshot.refreshing)
+    setRefreshEnabled(snapshot.activity == .idle)
     let document = makeDocument(snapshot)
     if switcher.providerIDs.elementsEqual(snapshot.groups.map(\.id)) {
       switcher.update(snapshot, selection: selection)

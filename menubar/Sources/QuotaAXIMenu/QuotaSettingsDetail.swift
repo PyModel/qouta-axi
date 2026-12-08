@@ -72,6 +72,14 @@ struct QuotaSettingsDetail: View {
         set: { settings.options.showPercent = $0 })
     )
     .disabled(!percentAllowed).modifier(SettingsSurface())
+    if report.snapshot.activity == .loading {
+      QuotaLoadingLabel()
+    } else {
+      providerAppearance
+    }
+  }
+
+  @ViewBuilder private var providerAppearance: some View {
     SettingsBlock(title: "Menu bar preview", caption: "Illustration · current settings") {
       SettingsDesktopPreview(
         group: enabled.first { $0.id == report.snapshot.badgeProviderID } ?? enabled.first,
@@ -134,7 +142,11 @@ struct QuotaSettingsDetail: View {
         }.modifier(SettingsSurface())
       }
       SettingsBlock(title: "Dropdown preview", caption: "Latest report") {
-        SettingsDropdownPreview(groups: enabled, report: report, options: settings.options)
+        if report.snapshot.activity == .loading {
+          QuotaLoadingLabel()
+        } else {
+          SettingsDropdownPreview(groups: enabled, report: report, options: settings.options)
+        }
       }.frame(width: wide ? 274 : nil)
     }
   }

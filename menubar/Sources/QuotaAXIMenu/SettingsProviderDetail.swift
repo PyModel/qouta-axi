@@ -51,7 +51,7 @@ struct SettingsProviderDetail: View {
         Button("Details…") { details = true }
         Button(action: onRefresh) { Image(systemName: "arrow.clockwise") }.accessibilityLabel(
           "Refresh quota"
-        ).help("Refresh quota").disabled(report.snapshot.refreshing)
+        ).help("Refresh quota").disabled(report.snapshot.activity != .idle)
       }.padding(18).frame(minHeight: 68).modifier(SettingsSurface())
         .alert("\(group.name) report details", isPresented: $details) {
           Button("Done") {}

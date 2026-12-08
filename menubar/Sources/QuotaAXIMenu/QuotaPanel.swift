@@ -2,14 +2,37 @@ import AppKit
 import QuotaMenuCore
 import SwiftUI
 
+enum QuotaReadActivity {
+  case idle, loading, refreshing
+}
+
 struct QuotaMenuSnapshot {
   var groups: [QuotaProviderGroup]
   var status: String
   var message: String?
   var timestamp: Date
-  var refreshing: Bool
+  var activity: QuotaReadActivity = .idle
   var display = QuotaDisplayOptions()
   var badgeProviderID: String?
+}
+
+struct QuotaLoadingLabel: View {
+  static let title = "Loading quota…"
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    HStack(spacing: 8) {
+      if reduceMotion {
+        Image(systemName: "hourglass")
+      } else {
+        ProgressView().progressViewStyle(.circular).controlSize(.small)
+      }
+      Text(Self.title)
+    }
+    .font(.callout).foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .ignore).accessibilityLabel(Self.title)
+  }
 }
 
 struct QuotaCardContent: View {
@@ -41,7 +64,9 @@ struct QuotaPanel {
 
   func document(selection: String?) -> PanelColumn {
     let column = PanelColumn(width: documentWidth)
-    if snapshot.groups.isEmpty {
+    if snapshot.activity == .loading {
+      column.append(MenuHostingView(rootView: QuotaLoadingLabel()), height: 44, inset: 16)
+    } else if snapshot.groups.isEmpty {
       let model = UsageMenuCardView.Model(
         providerName: "Quota overview", subtitle: snapshot.status,
         notes: [snapshot.message].compactMap { $0 })

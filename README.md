@@ -302,7 +302,7 @@ For a preview without a CLI or provider access, launch a separate sample instanc
 open -n "menubar/dist/Quota AXI.app" --args --sample-data
 ```
 
-The live app runs `quota-axi --json --no-credential-refresh` at startup and about every five minutes. **Refresh** reads once on demand. It does not opt into Keychain prompts; the CLI's existing access and provider rules still apply. The app can find a global nvm install even when launched from Finder. Environment variables set only in your interactive shell are not automatically available to Finder apps.
+The live app runs `quota-axi --json --no-credential-refresh` at startup and about every five minutes. While the first report loads, the badge, open menu, and Settings quota sections show a spinner (a static indicator with Reduce Motion). The CLI returns providers together, so there’s no per-provider progress estimate. **Refresh** reads once on demand and keeps the previous report visible until the read finishes. It does not opt into Keychain prompts; the CLI's existing access and provider rules still apply. The app can find a global nvm install even when launched from Finder. Environment variables set only in your interactive shell are not automatically available to Finder apps.
 
 To limit which providers the CLI reads, set the provider list when launching a new instance:
 

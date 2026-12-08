@@ -15,7 +15,7 @@ final class QuotaPanelTests: XCTestCase {
     let groups = try QuotaReport.decode(Data(json.utf8)).providerGroups
     let presenter = QuotaStatusMenu()
     presenter.prepare(
-      .init(groups: groups, status: "Fixture", timestamp: .now, refreshing: false),
+      .init(groups: groups, status: "Fixture", timestamp: .now),
       heightBudget: 480)
     let grid = try XCTUnwrap(presenter.menu.items.first?.view as? ProviderSwitcherView)
     let window = NSWindow(
@@ -46,19 +46,42 @@ final class QuotaPanelTests: XCTestCase {
   }
 
   @MainActor
-  func testNoProviderUsesAssetKitTemplatesWithoutInventingUsage() throws {
+  func testLoadingBadgeStaysClickableAndRestoresTheBadgeAfterTheRead() throws {
     _ = NSApplication.shared
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     defer { NSStatusBar.system.removeStatusItem(item) }
     let badge = QuotaStatusBadge()
-    let marks = ProviderMarks()
-    for refreshing in [true, false] {
-      badge.apply(nil, to: item, showUsage: true, status: "Fixture", refreshing: refreshing, at: .now)
-      let image = try XCTUnwrap(item.button?.image)
-      let expected = try XCTUnwrap(marks.template(for: refreshing ? "quota-refreshing" : "quota-unknown"))
-      XCTAssertTrue(image.isTemplate)
-      XCTAssertEqual(try XCTUnwrap(image.tiffRepresentation), try XCTUnwrap(expected.tiffRepresentation))
-      XCTAssertEqual(item.button?.title, " —")
+    let button = try XCTUnwrap(item.button)
+    let provider = try XCTUnwrap(sample().groups.first)
+    for showUsage in [true, false] {
+      func paint(_ activity: QuotaReadActivity, group: QuotaProviderGroup? = nil, reduceMotion: Bool = false) {
+        badge.apply(group, to: item, showUsage: showUsage, status: "Fixture", activity: activity,
+                    at: .now, reduceMotion: reduceMotion)
+      }
+      paint(.loading)
+      let width = item.length
+      let spinner = try XCTUnwrap(button.subviews.compactMap { $0 as? NSProgressIndicator }.first)
+      XCTAssertTrue(spinner.isIndeterminate)
+      button.layoutSubtreeIfNeeded()
+      XCTAssertGreaterThan(spinner.frame.width, 0)
+      XCTAssertNil(spinner.hitTest(.init(x: spinner.frame.midX, y: spinner.frame.midY)))
+      XCTAssertNil(button.toolTip)
+      XCTAssertEqual(button.title, "")
+      paint(.loading)
+      XCTAssertTrue(button.subviews.compactMap { $0 as? NSProgressIndicator }.elementsEqual([spinner]))
+      paint(.idle)
+      XCTAssertNil(spinner.superview)
+      XCTAssertEqual(button.title, showUsage ? " —" : "")
+      XCTAssertNotNil(button.image)
+      paint(.loading, reduceMotion: true)
+      XCTAssertFalse(button.subviews.contains { $0 is NSProgressIndicator })
+      XCTAssertEqual(button.title, "")
+      XCTAssertNotNil(button.image)
+      paint(.idle, group: provider)
+      paint(.refreshing, group: provider)
+      XCTAssertEqual(button.title, showUsage ? " 64%" : "")
+      XCTAssertEqual(item.length, width)
+      XCTAssertFalse(button.subviews.contains { $0 is NSProgressIndicator })
     }
   }
 
@@ -68,9 +91,8 @@ final class QuotaPanelTests: XCTestCase {
     let report = try sample()
     var waiting = report
     waiting.groups = []
-    waiting.status = "Reading quota…"
-    waiting.message = "Waiting for the first report…"
-    waiting.refreshing = true
+    waiting.status = QuotaLoadingLabel.title
+    waiting.activity = .loading
     for budget: CGFloat in [480, 300] {
       let layout = QuotaStatusMenu()
       layout.prepare(waiting, heightBudget: budget)
@@ -79,6 +101,7 @@ final class QuotaPanelTests: XCTestCase {
       let size = menu.size
       let anchorItem = try XCTUnwrap(menu.items.first)
       XCTAssertFalse(refresh.isEnabled)
+      XCTAssertTrue(descend(try viewport(in: menu)).contains { $0 is MenuHostingView<QuotaLoadingLabel> })
       layout.update(report)
       XCTAssertEqual(menu.size, size)
       XCTAssertTrue(menu.items.first === anchorItem, "Replacing the anchor ends menu tracking")
@@ -91,14 +114,14 @@ final class QuotaPanelTests: XCTestCase {
       XCTAssertEqual(layout.selection, "claude")
       XCTAssertEqual(try detailLanes(in: card).map(\.providerName), ["Claude"])
       var refreshing = report
-      refreshing.refreshing = true
+      refreshing.activity = .refreshing
       layout.update(refreshing)
       XCTAssertEqual(menu.size, size)
       XCTAssertTrue(menu.items.first?.view === switcher)
       XCTAssertTrue(try viewport(in: menu) === card)
       XCTAssertFalse(refresh.isEnabled)
       var failure = waiting
-      failure.refreshing = false
+      failure.activity = .idle
       failure.message = "Quota read timed out"
       layout.update(failure)
       XCTAssertEqual(menu.size, size)
@@ -169,10 +192,10 @@ final class QuotaPanelTests: XCTestCase {
     let report = try QuotaReport.decode(Data(json.utf8))
     let layout = QuotaStatusMenu()
     let snapshot = QuotaMenuSnapshot(
-      groups: report.providerGroups, status: "Sample data", timestamp: now, refreshing: false)
+      groups: report.providerGroups, status: "Sample data", timestamp: now)
     var waiting = snapshot
     waiting.groups = []
-    waiting.refreshing = true
+    waiting.activity = .loading
     layout.prepare(waiting, heightBudget: 300)
     let menu = layout.menu
     let coldSize = menu.size
@@ -218,8 +241,7 @@ final class QuotaPanelTests: XCTestCase {
     let layout = QuotaStatusMenu()
     layout.prepare(
       .init(
-        groups: report.providerGroups, status: "Sample", timestamp: report.generatedAt,
-        refreshing: false), heightBudget: 300)
+        groups: report.providerGroups, status: "Sample", timestamp: report.generatedAt), heightBudget: 300)
     layout.select("codex")
     let card = try viewport(in: layout.menu)
     let lanes = try detailLanes(in: card)
@@ -259,7 +281,7 @@ final class QuotaPanelTests: XCTestCase {
     presenter.onRefresh = { refreshes += 1 }
     let commandR = try key("r", code: 15, modifiers: .command)
     XCTAssertTrue(presenter.menu.performKeyEquivalent(with: commandR))
-    snapshot.refreshing = true
+    snapshot.activity = .refreshing
     presenter.update(snapshot)
     XCTAssertTrue(presenter.menu.performKeyEquivalent(with: commandR))
     let refreshRow = try XCTUnwrap(
@@ -355,8 +377,7 @@ final class QuotaPanelTests: XCTestCase {
       """#
     let report = try QuotaReport.decode(Data(json.utf8))
     let snapshot = QuotaMenuSnapshot(
-      groups: report.providerGroups, status: "Fixture", timestamp: report.generatedAt,
-      refreshing: false)
+      groups: report.providerGroups, status: "Fixture", timestamp: report.generatedAt)
     let lane = try XCTUnwrap(
       UsageMenuCardView.Model.lanes(for: XCTUnwrap(snapshot.groups.first), snapshot: snapshot).first
     )
@@ -393,8 +414,7 @@ final class QuotaPanelTests: XCTestCase {
   private func sample() throws -> QuotaMenuSnapshot {
     let now = Date.now
     return .init(
-      groups: try SampleQuota.report(at: now).providerGroups, status: "Sample data", timestamp: now,
-      refreshing: false)
+      groups: try SampleQuota.report(at: now).providerGroups, status: "Sample data", timestamp: now)
   }
 
   @MainActor

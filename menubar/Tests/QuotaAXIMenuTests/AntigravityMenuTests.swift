@@ -18,7 +18,7 @@ final class AntigravityMenuTests: XCTestCase {
           {"scope":"claude_gpt","status":"known","boundedBy":["claude_gpt_5h","claude_gpt_weekly"],"effectivePercentRemaining":100}]}}]}
       """#
     let report = try QuotaReport.decode(Data(data.utf8))
-    return .init(groups: report.providerGroups, status: "Fixture", timestamp: report.generatedAt, refreshing: false)
+    return .init(groups: report.providerGroups, status: "Fixture", timestamp: report.generatedAt)
   }
 
   @MainActor

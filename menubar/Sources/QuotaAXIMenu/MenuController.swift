@@ -193,18 +193,27 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     statusMenu.statusProvider(in: display.options.groups(for: reported))
   }
 
+  private var readActivity: QuotaReadActivity {
+    guard !sampleMode else { return .idle }
+    if case .waiting = reading { return .loading }
+    guard refreshTask != nil else { return .idle }
+    return report == nil ? .loading : .refreshing
+  }
+
   private func updateStatusItem() {
     guard let item = statusItem else { return }
     let provider = badgeProvider(in: report?.providerGroups ?? [])
     badge.apply(
       provider, to: item, showUsage: percentAllowed && display.options.showPercent,
-      status: (sampleMode ? "Sample data · " : "") + statusText, refreshing: refreshTask != nil,
+      status: (sampleMode ? "Sample data · " : "") + statusText, activity: readActivity,
       at: .now)
   }
 
   private var statusText: String {
-    if refreshTask != nil {
-      return report == nil ? "Reading quota…" : "Refreshing · previous report"
+    switch readActivity {
+    case .loading: return QuotaLoadingLabel.title
+    case .refreshing: return "Refreshing · previous report"
+    case .idle: break
     }
     switch reading {
     case .waiting: return "Waiting for first read"
@@ -219,8 +228,7 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let groups = forSettings ? reported : display.options.groups(for: reported)
     let message: String?
     switch reading {
-    case .waiting:
-      message = refreshTask == nil ? "Ready to read quota." : "Waiting for the first report…"
+    case .waiting: message = nil
     case .failed(let error): message = error.message
     case .report:
       message =
@@ -231,7 +239,7 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     return QuotaMenuSnapshot(
       groups: groups, status: (sampleMode ? "Sample data · " : "") + statusText,
-      message: message, timestamp: .now, refreshing: refreshTask != nil, display: display.options,
+      message: message, timestamp: .now, activity: readActivity, display: display.options,
       badgeProviderID: forSettings ? badgeProvider(in: reported)?.id : nil)
   }
 

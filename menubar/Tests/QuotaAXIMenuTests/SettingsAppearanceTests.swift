@@ -60,7 +60,7 @@ final class SettingsAppearanceTests: XCTestCase {
     let options = QuotaDisplaySettings(defaults: defaults).options
     XCTAssertEqual(options.barColors, ["claude": 0x5188CA, "codex": 0])
     let snapshot = QuotaMenuSnapshot(
-      groups: groups, status: "Fixture", timestamp: now, refreshing: false, display: options)
+      groups: groups, status: "Fixture", timestamp: now, display: options)
     let lane = try XCTUnwrap(UsageMenuCardView.Model.lanes(for: claude, snapshot: snapshot).first)
     XCTAssertEqual(lane.progressColor, SettingsInk.rgb(0x5188CA))
     settings.options.barColors.removeValue(forKey: claude.id)
@@ -74,7 +74,7 @@ final class SettingsAppearanceTests: XCTestCase {
     let now = Date.now
     let group = try XCTUnwrap(SampleQuota.report(at: now).providerGroups.first)
     var snapshot = QuotaMenuSnapshot(
-      groups: [group], status: "Fixture", timestamp: now, refreshing: false)
+      groups: [group], status: "Fixture", timestamp: now)
     func lane() throws -> UsageMenuCardView.Model {
       try XCTUnwrap(UsageMenuCardView.Model.lanes(for: group, snapshot: snapshot).first)
     }

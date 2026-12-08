@@ -82,7 +82,7 @@ struct QuotaSettingsSidebar: View {
                 .quaternary, in: RoundedRectangle(cornerRadius: 5))
             }.quotaScrollContent()
           }
-        } else if panes.isEmpty || search.isEmpty {
+        } else if panes.isEmpty || (search.isEmpty && report.snapshot.activity != .loading) {
           Text(search.isEmpty ? "No reported providers" : "No matching settings").font(.caption)
             .foregroundStyle(.secondary)
         }

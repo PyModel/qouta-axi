@@ -25,7 +25,7 @@ final class QuotaDisplayTests: XCTestCase {
     let claude = try XCTUnwrap(visible.first)
     XCTAssertEqual(claude.summary(at: now), "5-hour: 82% remaining")
     var snapshot = QuotaMenuSnapshot(
-      groups: visible, status: "Fixture", timestamp: now, refreshing: false, display: loaded.options
+      groups: visible, status: "Fixture", timestamp: now, display: loaded.options
     )
     XCTAssertEqual(
       UsageMenuCardView.Model.lanes(for: claude, snapshot: snapshot)[0].metrics.map(\.id),
@@ -72,7 +72,7 @@ final class QuotaDisplayTests: XCTestCase {
     let visible = settings.options.groups(for: groups)
     XCTAssertTrue(visible.isEmpty)
     let snapshot = QuotaMenuSnapshot(
-      groups: visible, status: "Fixture", timestamp: .now, refreshing: false)
+      groups: visible, status: "Fixture", timestamp: .now)
     for budget: CGFloat in [300, 480] {
       let presenter = QuotaStatusMenu()
       presenter.prepare(snapshot, heightBudget: budget)
