@@ -31,6 +31,5 @@ final class QuotaStatusBadge {
     let summary = ["Quota AXI", group.map { "\($0.name): \($0.summary(at: now))" }, status]
       .compactMap { $0 }.joined(separator: ". ")
     button.setAccessibilityLabel(summary)
-    button.toolTip = summary
   }
 }
