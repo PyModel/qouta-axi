@@ -89,7 +89,10 @@ function loadWorkflowOn(filePath: string): Record<string, unknown> | null {
     | undefined;
   // js-yaml may parse a bare `on:` key as boolean true.
   const on = doc?.on ?? doc?.true ?? null;
-  if (on == null || typeof on !== "object" || Array.isArray(on)) return null;
+  if (typeof on === "string") return { [on]: null };
+  if (Array.isArray(on))
+    return Object.fromEntries(on.map((event) => [event, null]));
+  if (on == null || typeof on !== "object") return null;
   return on as Record<string, unknown>;
 }
 
@@ -366,7 +369,7 @@ function gateRunsForAuthor(expression: ExpressionNode, login: string): boolean {
 function pullRequestWorkflows(): PullRequestWorkflow[] {
   const out: PullRequestWorkflow[] = [];
   for (const name of readdirSync(workflowsDir).filter((n) =>
-    n.endsWith(".yml"),
+    /\.ya?ml$/.test(n),
   )) {
     const filePath = join(workflowsDir, name);
     const on = loadWorkflowOn(filePath);

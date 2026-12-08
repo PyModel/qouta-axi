@@ -27,8 +27,20 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run build
       - run: pnpm test
       - run: pnpm run lint
       - run: bash scripts/check-menubar-lines.sh
       - run: pnpm run build:skill -- --check
+
+  native-companion:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path menubar
+      - name: Check companion bundle without launching it
+        run: |
+          app="$(bash menubar/package-app.sh)"
+          test -x "$app/Contents/MacOS/QuotaAXIMenu"
+          test -s "$app/Contents/Resources/Quota.icns"
+          test -n "$(find "$app/Contents/Resources" -name CodexBar-LICENSE.txt -print -quit)"
+          codesign --verify --strict "$app"
