@@ -41,6 +41,25 @@ Fork routing requires no-mistakes **v1.30.1** or newer.
 
 See the [no-mistakes quick start](https://kunchenguid.github.io/no-mistakes/start-here/quick-start/) for the full first-run walkthrough.
 
+## Bringing upstream fixes into this fork
+
+Use `origin` for `https://github.com/PyModel/qouta-axi.git`. On a clone of this fork, add the quota CLI source once:
+
+```sh
+git remote add upstream https://github.com/kunchenguid/quota-axi.git
+```
+
+From a clean `main`, fetch and inspect before merging. If `git log` shows no commits, there are no quota fixes to adopt.
+
+```sh
+git fetch upstream
+git log --oneline HEAD..upstream/main
+```
+
+When there are changes, merge `upstream/main` on a topic branch, resolve any conflicts there, and run the CLI checks below plus `swift test --package-path menubar` on macOS. Keep this fork’s menu-bar code and review changes to publishing workflows before landing.
+
+[`kunchenguid/axi`](https://github.com/kunchenguid/axi) is the source of the separate `axi-sdk-js` npm dependency, not a Git merge source for this repo. To adopt compatible SDK releases, run `pnpm update axi-sdk-js`, format the lockfile as below, inspect the diff, and run the same CLI checks. The packaged menu-bar app uses the installed `quota-axi` CLI; changing the checkout’s lockfile does not upgrade that installation.
+
 ## Repo conventions
 
 - Node 22.19+, TypeScript, ESM-only.
