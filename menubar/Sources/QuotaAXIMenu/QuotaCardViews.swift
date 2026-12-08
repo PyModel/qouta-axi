@@ -31,7 +31,7 @@ struct UsageMenuCardUsageSectionView: View {
           MetricRow(
             metric: metric, layoutMetric: metric, title: metric.title,
             progressColor: model.progressColor, isRetainedMeasurement: model.stale,
-            compact: compactMetrics)
+            compact: compactMetrics, showsBar: model.showUsageBars)
         case .text(let title, let detail, let reset):
           VStack(alignment: .leading, spacing: 6) {
             MetricRowHeader(

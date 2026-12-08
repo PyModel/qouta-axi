@@ -1,6 +1,6 @@
 import AppKit
 
-// CodexBar's untinted brand + percent path. Source revision and adapter boundaries in CodexBarUI.md.
+// Adapted from CodexBar’s untinted brand + percent path; see ProviderMarks/SOURCES.md.
 @MainActor
 enum BrandPercentStatusItem {
     static func apply(image: NSImage, title: String?, for button: NSStatusBarButton) {

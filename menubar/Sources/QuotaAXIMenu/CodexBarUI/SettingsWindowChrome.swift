@@ -45,6 +45,9 @@ enum SettingsWindowStageBehavior {
             window.deminiaturize(nil)
         }
         window.makeKeyAndOrderFront(nil)
+        // An accessory app can still be inactive when AppKit handles the open.
+        // Raise once, without making Settings a permanently floating window.
+        (window.attachedSheet ?? window).orderFrontRegardless()
     }
 }
 
@@ -184,14 +187,12 @@ final class SettingsWindowAppearanceView: NSView {
 @MainActor
 enum SettingsWindowToolbar {
     static func configure(_ window: NSWindow) {
-        // On macOS 26+ the split view owns the toolbar and title through the hosting controller's
-        // scene bridging, so the titlebar keeps its native Liquid Glass and scroll edge behavior.
-        guard #unavailable(macOS 26.0) else { return }
+        // The Settings workspace draws the pane title; keep the real AppKit window controls.
         if !window.titlebarAppearsTransparent {
             window.titlebarAppearsTransparent = true
         }
-        if window.titleVisibility != .visible {
-            window.titleVisibility = .visible
+        if window.titleVisibility != .hidden {
+            window.titleVisibility = .hidden
         }
         if window.toolbar != nil {
             window.toolbar = nil

@@ -18,7 +18,10 @@ extension UsageMenuCardView {
     var notes: [String] = []
     var progressColor = Color.accentColor
     var stale = false
+    var showUsageBars = true
     static let staleProgressColor = Color(nsColor: .secondaryLabelColor)
+
+    var visibleProgressColor: Color { stale ? Self.staleProgressColor : progressColor }
 
     var metrics: [Metric] {
       entries.compactMap { if case .remaining(let metric) = $0 { metric } else { nil } }
@@ -29,14 +32,15 @@ extension UsageMenuCardView {
       group.lanes.enumerated().map { index, provider in
         var lane = Self(providerName: group.name, subtitle: snapshot.status)
         if group.lanes.count > 1 { lane.account = "Account \(index + 1)" }
-        lane.progressColor = Color(nsColor: QuotaPalette.tint(for: group.id))
+        lane.progressColor = snapshot.display.barColor(for: group.id)
         lane.stale = provider.state.isStale
+        lane.showUsageBars = snapshot.display.showUsageBars
         lane.issue = provider.state.issue
         let visibleWindows = provider.windows.filter {
           snapshot.display.includes(QuotaDisplayOptions.metric($0.id), for: group.id)
         }
         lane.entries = visibleWindows.map {
-          entry($0, provider: provider, now: snapshot.timestamp)
+          entry($0, provider: provider, now: snapshot.timestamp, showReset: snapshot.display.showResetTimes)
         }
         if snapshot.display.includes(QuotaDisplayOptions.credits, for: group.id),
           provider.state.canShowReading, let credits = provider.credits
@@ -59,14 +63,13 @@ extension UsageMenuCardView {
       }
     }
 
-    private static func entry(_ window: QuotaWindow, provider: QuotaProvider, now: Date) -> Entry {
-      let reset =
-        window.resetsAt.map { date in
+    private static func entry(_ window: QuotaWindow, provider: QuotaProvider, now: Date, showReset: Bool) -> Entry {
+      let reset = showReset ? (window.resetsAt.map { date in
           let format = Date.FormatStyle.dateTime.month(.abbreviated).day().hour().minute()
           let sameYear = Calendar.current.isDate(now, equalTo: date, toGranularity: .year)
           return
             "\(date <= now ? "Reset" : "Resets") \(date.formatted(sameYear ? format : format.year()))"
-        } ?? window.resetText
+        } ?? window.resetText) : nil
       if let percent = provider.remainingPercent(in: window, at: now) {
         return .remaining(
           .init(
@@ -94,36 +97,5 @@ extension UsageMenuCardView {
     private static func number(_ value: Double) -> String {
       value.formatted(.number.precision(.significantDigits(1...15)))
     }
-  }
-}
-
-enum QuotaPalette {
-  // Default descriptor accents from the reference, keyed by quota-axi IDs.
-  static func tint(for id: String) -> NSColor {
-    let rgb: Int? =
-      switch id {
-      case "claude": 0xCC7C5E
-      case "codex": 0x49A3B0
-      case "agy": 0x60BA7E
-      case "cursor": 0xF54E00
-      case "copilot": 0xA855F7
-      case "minimax", "kimi": 0xFE603C
-      case "alibaba": 0xFF6A00
-      case "mimo": 0xFF6900
-      case "openrouter": 0x6467F2
-      case "opencode-go": 0x3B82F6
-      case "grok": 0x10A37F
-      case "zai": 0xE85A6A
-      case "deepseek": 0x4D6BFE
-      case "commandcode": 0x8C4EDD
-      case "devin": 0x317CFF
-      case "muse": 0x0668E1
-      case "elevenlabs": 0xEBEBE6
-      default: nil
-      }
-    guard let rgb else { return .controlAccentColor }
-    return NSColor(
-      srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
-      blue: CGFloat(rgb & 255) / 255, alpha: 1)
   }
 }

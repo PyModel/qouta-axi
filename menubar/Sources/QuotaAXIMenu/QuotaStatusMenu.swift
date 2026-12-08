@@ -238,7 +238,7 @@ final class QuotaStatusMenu: NSObject, NSMenuDelegate {
       includesOverview: true, width: QuotaPanel.width, showsIcons: true,
       iconProvider: marks.image(for:),
       weeklyRemainingProvider: { [weak self] id in
-        guard let current = self?.snapshot else { return nil }
+        guard let current = self?.snapshot, current.display.showUsageBars else { return nil }
         return current.groups.first { $0.id == id }?.reading(at: current.timestamp)?.percent
       },
       onSelect: { [weak self] destination in
@@ -278,9 +278,8 @@ final class QuotaStatusMenu: NSObject, NSMenuDelegate {
   private func makeViewport(height: CGFloat) -> NSScrollView {
     let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: QuotaPanel.width, height: height))
     scroll.drawsBackground = false
-    scroll.scrollerStyle = .overlay
     scroll.hasVerticalScroller = true
-    scroll.autohidesScrollers = true
+    QuotaScrollStyle.apply(to: scroll)
     scroll.verticalLineScroll = 26
     return scroll
   }

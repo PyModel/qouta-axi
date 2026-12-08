@@ -32,17 +32,15 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     statusItem = item
-    statusMenu.onProviderChanged = { [weak self] in self?.updateStatusItem() }
+    statusMenu.onProviderChanged = { [weak self] in
+      guard let self else { return }
+      self.updateStatusItem()
+      if self.settingsPanel.window != nil { self.settingsPanel.update(self.menuSnapshot(forSettings: true)) }
+    }
     statusMenu.menu.delegate = self
     statusMenu.onRefresh = { [weak self] in self?.refresh() }
     display.onChange = { [weak self] in self?.updatePresentation() }
-    statusMenu.onSettings = { [weak self] in
-      guard let self else { return }
-      let selected = self.statusMenu.statusProvider(in: self.menuSnapshot().groups)?.id
-      self.settingsPanel.show(
-        settings: self.display, snapshot: self.menuSnapshot(forSettings: true), selected: selected,
-        percentAllowed: self.percentAllowed, onRefresh: { [weak self] in self?.refresh() })
-    }
+    statusMenu.onSettings = { [weak self] in self?.showSettings() }
     statusMenu.onQuit = { NSApp.terminate(nil) }
     statusMenu.onOpenSelectedProvider = { [weak self] in
       DispatchQueue.main.async {
@@ -61,6 +59,23 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
       RunLoop.main.add(timer, forMode: .common)
       refreshTimer = timer
     }
+  }
+
+  func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
+    showSettings()
+    return true
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    showSettings()
+    return false // We handled the reopen; don't ask AppKit to open another window.
+  }
+
+  private func showSettings() {
+    guard !quitting else { return }
+    settingsPanel.show(
+      settings: display, snapshot: menuSnapshot(forSettings: true),
+      percentAllowed: percentAllowed, onRefresh: { [weak self] in self?.refresh() })
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -174,10 +189,13 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     updateStatusItem()
   }
 
+  private func badgeProvider(in reported: [QuotaProviderGroup]) -> QuotaProviderGroup? {
+    statusMenu.statusProvider(in: display.options.groups(for: reported))
+  }
+
   private func updateStatusItem() {
     guard let item = statusItem else { return }
-    let provider = statusMenu.statusProvider(
-      in: display.options.groups(for: report?.providerGroups ?? []))
+    let provider = badgeProvider(in: report?.providerGroups ?? [])
     badge.apply(
       provider, to: item, showUsage: percentAllowed && display.options.showPercent,
       status: (sampleMode ? "Sample data · " : "") + statusText, refreshing: refreshTask != nil,
@@ -213,7 +231,8 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     return QuotaMenuSnapshot(
       groups: groups, status: (sampleMode ? "Sample data · " : "") + statusText,
-      message: message, timestamp: .now, refreshing: refreshTask != nil, display: display.options)
+      message: message, timestamp: .now, refreshing: refreshTask != nil, display: display.options,
+      badgeProviderID: forSettings ? badgeProvider(in: reported)?.id : nil)
   }
 
   private func ids(in value: String) -> [String] {

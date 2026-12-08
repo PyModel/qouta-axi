@@ -24,6 +24,10 @@ package struct QuotaProviderGroup: Sendable {
     return lanes[0].reading(at: now)
   }
 
+  package func badgeText(at now: Date) -> String {
+    lanes.count > 1 ? "×\(lanes.count)" : reading(at: now)?.compact ?? "—"
+  }
+
   package func summary(at now: Date) -> String {
     if lanes.count > 1 { return "\(lanes.count) accounts" }
     return reading(at: now)?.description ?? lanes[0].state.issue

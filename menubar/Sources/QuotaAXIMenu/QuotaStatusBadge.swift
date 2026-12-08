@@ -15,10 +15,7 @@ final class QuotaStatusBadge {
     let image =
       group.flatMap { marks.image(for: $0.id) }
       ?? marks.template(for: refreshing ? "quota-refreshing" : "quota-unknown") ?? fallback
-    let value =
-      group.map { group in
-        group.lanes.count > 1 ? "×\(group.lanes.count)" : group.reading(at: now)?.compact ?? "—"
-      } ?? "—"
+    let value = group?.badgeText(at: now) ?? "—"
     if let image {
       image.size = NSSize(width: 18, height: 18)  // CodexBar ProviderBrandIcon.size
       BrandPercentStatusItem.apply(image: image, title: showUsage ? value : nil, for: button)

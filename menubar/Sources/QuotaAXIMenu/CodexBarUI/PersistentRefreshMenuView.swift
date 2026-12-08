@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-final class PersistentRefreshMenuView: NSView, MenuCardHighlighting {
+final class PersistentRefreshMenuView: NSView {
     private static let minimumShortcutColumnWidth: CGFloat = 44
     private static let titleShortcutGap: CGFloat = 8
     private static let shortcutReferenceText = "⌘ R"

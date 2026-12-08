@@ -7,6 +7,7 @@ struct MetricRow: View {
     let progressColor: Color
     var isRetainedMeasurement = false
     var compact = false
+    var showsBar = true
     @Environment(\.menuItemHighlighted) private var isHighlighted
 
     /// Synthetic credit lanes refresh independently of quota measurements.
@@ -36,15 +37,17 @@ struct MetricRow: View {
                     isHighlighted: self.isHighlighted,
                     percentText: self.metric.percentLabel,
                     layoutPercentText: self.layoutMetric.percentLabel)
-                UsageProgressBar(
-                    percent: self.metric.percent,
-                    tint: self.barTint,
-                    accessibilityLabel: self.metric.percentStyle.accessibilityLabel,
-                    pacePercent: self.metric.pacePercent,
-                    paceOnTop: self.metric.paceOnTop,
-                    warningMarkerPercents: self.metric.warningMarkerPercents,
-                    workdayMarkerPercents: self.metric.workdayMarkerPercents,
-                    workdayTickAppearance: self.metric.workdayTickAppearance)
+                if self.showsBar {
+                    UsageProgressBar(
+                        percent: self.metric.percent,
+                        tint: self.barTint,
+                        accessibilityLabel: self.metric.percentStyle.accessibilityLabel,
+                        pacePercent: self.metric.pacePercent,
+                        paceOnTop: self.metric.paceOnTop,
+                        warningMarkerPercents: self.metric.warningMarkerPercents,
+                        workdayMarkerPercents: self.metric.workdayMarkerPercents,
+                        workdayTickAppearance: self.metric.workdayTickAppearance)
+                }
                 if !self.compact, let layoutMetaText = layoutPresentation.metaText {
                     self.layoutPreservingText(
                         presentation.metaText,

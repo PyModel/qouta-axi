@@ -339,9 +339,7 @@ final class ProviderSwitcherView: NSView {
         return self.handleKeyboardSelection(at: (index + offset + self.segments.count) % self.segments.count)
     }
 
-    func markRetainedReading(on button: NSButton) {
-        self.quotaIndicators[ObjectIdentifier(button)]?.fill.layer?.backgroundColor = NSColor.secondaryLabelColor.cgColor
-    }
+
 
     func handleKeyboardSelection(at index: Int) -> Bool {
         guard self.segments.indices.contains(index) else { return false }
@@ -548,7 +546,7 @@ final class ProviderSwitcherView: NSView {
         self.updateButtonStyles()
     }
 
-    func updateQuotaIndicators() {
+    func updateQuotaIndicators(presentation: (String) -> (summary: String, tint: NSColor?)?) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -556,6 +554,8 @@ final class ProviderSwitcherView: NSView {
         for (index, button) in self.buttons.enumerated() {
             guard self.segments.indices.contains(index) else { continue }
             let segment = self.segments[index]
+            let data = segment.selection.instanceID.flatMap(presentation)
+            if let data { button.setAccessibilityValue(data.summary) }
             let remaining = self.remainingPercent(for: segment.selection)
 
             let key = ObjectIdentifier(button)
@@ -581,6 +581,9 @@ final class ProviderSwitcherView: NSView {
             } else if let indicator = self.quotaIndicators.removeValue(forKey: key) {
                 indicator.track.removeFromSuperview()
                 continue
+            }
+            if let tint = data?.tint {
+                self.quotaIndicators[key]?.fill.layer?.backgroundColor = tint.cgColor
             }
             self.updateQuotaIndicatorVisibility(for: button)
         }

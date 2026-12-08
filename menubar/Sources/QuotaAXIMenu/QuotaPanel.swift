@@ -9,6 +9,7 @@ struct QuotaMenuSnapshot {
   var timestamp: Date
   var refreshing: Bool
   var display = QuotaDisplayOptions()
+  var badgeProviderID: String?
 }
 
 struct QuotaCardContent: View {
@@ -53,13 +54,7 @@ struct QuotaPanel {
         let content = QuotaCardContent(
           lanes: UsageMenuCardView.Model.lanes(for: group, snapshot: snapshot), overview: true,
           width: documentWidth)
-        let row = MenuRowContainerView(
-          payload: .init(
-            content: AnyView(content), showsSubmenuIndicator: false,
-            submenuIndicatorAlignment: .topTrailing, submenuIndicatorTopPadding: 0,
-            allowsMenuHighlight: true,
-            containsInteractiveControls: false, usesGPUSelection: false,
-            onClick: { onSelect(group.id) }))
+        let row = MenuRowContainerView(content: AnyView(content), onClick: { onSelect(group.id) })
         row.setAccessibilityElement(true)
         row.setAccessibilityLabel(group.name)
         row.setAccessibilityValue(group.summary(at: snapshot.timestamp))

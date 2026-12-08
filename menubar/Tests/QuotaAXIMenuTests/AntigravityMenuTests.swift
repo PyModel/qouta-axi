@@ -52,6 +52,9 @@ final class AntigravityMenuTests: XCTestCase {
     for budget: CGFloat in [760, 300] {
       menu.prepare(snap, heightBudget: budget)
       let scroll = try XCTUnwrap(menu.menu.items.compactMap { $0.view as? NSScrollView }.first)
+      XCTAssertEqual(scroll.scrollerStyle, .overlay)
+      XCTAssertEqual(scroll.verticalScroller?.controlSize, .mini)
+      XCTAssertTrue(scroll.autohidesScrollers)
       let document = try XCTUnwrap(scroll.documentView)
       if budget == 760 { XCTAssertLessThanOrEqual(document.bounds.height, scroll.contentSize.height) }
       else { XCTAssertGreaterThan(document.bounds.height, scroll.contentSize.height) }

@@ -1,5 +1,3 @@
 CHANGELOG.md
 .no-mistakes/evidence/
 .claude/
-# Preserve the delivered asset kit and its SHA-256 manifest.
-menubar/Quota-Mac-Asset-Kit/

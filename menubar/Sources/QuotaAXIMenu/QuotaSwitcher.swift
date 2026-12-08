@@ -13,12 +13,12 @@ class AccessibleSwitcherButton: NSButton {
 extension ProviderSwitcherView {
   func update(_ snapshot: QuotaMenuSnapshot, selection: String?) {
     updateSelection(selection.map(ProviderSwitcherSelection.provider) ?? .overview)
-    updateQuotaIndicators()
-    for button in subviews.compactMap({ $0 as? NSButton }) {
-      guard snapshot.groups.indices.contains(button.tag - 1) else { continue }
-      let group = snapshot.groups[button.tag - 1]
-      button.setAccessibilityValue(group.summary(at: snapshot.timestamp))
-      if group.reading(at: snapshot.timestamp)?.stale == true { markRetainedReading(on: button) }
+    updateQuotaIndicators { id in
+      guard let group = snapshot.groups.first(where: { $0.id == id }) else { return nil }
+      let tint: NSColor? = group.reading(at: snapshot.timestamp)?.stale == true
+        ? .secondaryLabelColor
+        : snapshot.display.barColors[id].map { _ in NSColor(snapshot.display.barColor(for: id)) }
+      return (group.summary(at: snapshot.timestamp), tint)
     }
   }
 }

@@ -2,23 +2,22 @@ import AppKit
 import QuotaMenuCore
 import SwiftUI
 
-// Dimensions and supported destinations from CodexBar Settings/PreferencesView.swift.
 enum SettingsPane: Hashable {
   case menuBar, menu, provider(String)
 
-  static let windowWidth: CGFloat = 880
-  static let windowHeight: CGFloat = 620
+  static let windowWidth: CGFloat = 1120
+  static let windowHeight: CGFloat = 744
   static let windowMinWidth: CGFloat = 800
   static let windowMinHeight: CGFloat = 540
-  static let sidebarWidth: CGFloat = 260
+  static let sidebarWidth: CGFloat = 244
   static let sidebarMinWidth: CGFloat = 200
   static let sidebarMaxWidth: CGFloat = 380
-  static let detailMaxWidth: CGFloat = 780
+  static let detailMaxWidth: CGFloat = 760
 
   var title: String {
     switch self {
     case .menuBar: "Menu Bar"
-    case .menu: "Menu"
+    case .menu: "Dropdown Menu"
     case .provider(let id): id
     }
   }
@@ -27,18 +26,13 @@ enum SettingsPane: Hashable {
 @MainActor @Observable
 final class SettingsReport {
   private(set) var snapshot: QuotaMenuSnapshot
-  private var current: SettingsPane
+  private var current: SettingsPane = .menuBar
   private var back: [SettingsPane] = []
   private var forward: [SettingsPane] = []
   let marks = ProviderMarks()
 
-  init(_ snapshot: QuotaMenuSnapshot, selected: String?) {
+  init(_ snapshot: QuotaMenuSnapshot) {
     self.snapshot = snapshot
-    current = Self.destination(selected, in: snapshot)
-  }
-
-  static func destination(_ id: String?, in snapshot: QuotaMenuSnapshot) -> SettingsPane {
-    snapshot.groups.first { $0.id == id }.map { .provider($0.id) } ?? .menuBar
   }
 
   var pane: SettingsPane {
@@ -88,16 +82,17 @@ final class QuotaSettingsWindow: NSObject, NSWindowDelegate {
   private var report: SettingsReport?
   private(set) var window: NSWindow?
 
-  func show(settings: QuotaDisplaySettings, snapshot: QuotaMenuSnapshot, selected: String?, percentAllowed: Bool, onRefresh: @escaping () -> Void) {
+  func show(settings: QuotaDisplaySettings, snapshot: QuotaMenuSnapshot, percentAllowed: Bool, onRefresh: @escaping () -> Void) {
     if window == nil {
-      let report = SettingsReport(snapshot, selected: selected)
+      let report = SettingsReport(snapshot)
       self.report = report
       let root = QuotaPreferencesView(selection: report, settings: settings, percentAllowed: percentAllowed, onRefresh: onRefresh)
       let size = NSSize(width: SettingsPane.windowWidth, height: SettingsPane.windowHeight)
       let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
       window.contentViewController = NSHostingController(rootView: root)
       window.title = report.title
-      window.setContentSize(size)
+      let screen = NSScreen.main?.visibleFrame.size ?? size
+      window.setContentSize(.init(width: min(size.width, screen.width), height: min(size.height, screen.height)))
       SettingsWindowToolbar.configure(window)
       SettingsWindowSizing.enforceMinimumSize(window)
       window.isReleasedWhenClosed = false
@@ -106,7 +101,6 @@ final class QuotaSettingsWindow: NSObject, NSWindowDelegate {
       self.window = window
     } else {
       report?.update(snapshot)
-      report?.pane = SettingsReport.destination(selected, in: snapshot)
     }
     NSApp.activate()
     if let window { SettingsWindowStageBehavior.present(window) }

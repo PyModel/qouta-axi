@@ -14,6 +14,10 @@ struct QuotaDisplayOptions: Equatable {
   var badgeWindows: [String: String] = [:]
   var showCredits = true
   var showPercent = true
+  var showUsageBars = true
+  var showResetTimes = true
+  // Packed sRGB, no alpha. Missing means use the provider's default tint.
+  var barColors: [String: Int] = [:]
 
   static func metric(_ id: String) -> String { "window:" + id }
   static let credits = "section:credits"
@@ -46,6 +50,8 @@ final class QuotaDisplaySettings {
           "hiddenItems": options.hiddenItems.mapValues { $0.sorted() },
           "badgeWindows": options.badgeWindows,
           "showCredits": options.showCredits, "showPercent": options.showPercent,
+          "showUsageBars": options.showUsageBars, "showResetTimes": options.showResetTimes,
+          "barColors": options.barColors,
         ] as [String: Any], forKey: Self.key)
       onChange?()
     }
@@ -59,7 +65,10 @@ final class QuotaDisplaySettings {
       hiddenItems: (saved["hiddenItems"] as? [String: [String]] ?? [:]).mapValues { Set($0) },
       badgeWindows: saved["badgeWindows"] as? [String: String] ?? [:],
       showCredits: saved["showCredits"] as? Bool ?? true,
-      showPercent: saved["showPercent"] as? Bool ?? true)
+      showPercent: saved["showPercent"] as? Bool ?? true,
+      showUsageBars: saved["showUsageBars"] as? Bool ?? true,
+      showResetTimes: saved["showResetTimes"] as? Bool ?? true,
+      barColors: (saved["barColors"] as? [String: Int] ?? [:]).filter { (0...0xFFFFFF).contains($0.value) })
   }
 
   var showOptionalCreditsAndExtraUsage: Bool { options.showCredits }
