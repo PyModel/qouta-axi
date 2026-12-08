@@ -22,6 +22,31 @@ final class QuotaCommandTests: XCTestCase {
     XCTAssertEqual(lines.first, "paired-node")
   }
 
+  func testFinderLaunchLetsCLIReadAgyFromLocalBin() throws {
+    let home = try temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: home) }
+    let bin = home.appending(path: ".local/bin")
+    try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+    try executable("#!/bin/sh\nprintf 'fake agy quota'\n", in: bin, name: "agy")
+    try executable(
+      """
+      #!/bin/sh
+      if [ "$(command -v agy)" != "$HOME/.local/bin/agy" ]; then
+        printf 'test agy not on PATH'
+        exit 1
+      fi
+      exec agy
+
+      """, in: home, name: "quota-axi")
+
+    let command = try QuotaCommand.resolve(
+      environment: [
+        "PATH": "/usr/bin:/bin", "HOME": home.path,
+        "QUOTA_AXI_CLI": home.appending(path: "quota-axi").path,
+      ], home: home, providers: ["agy"])
+    XCTAssertEqual(String(decoding: try command.output(), as: UTF8.self), "fake agy quota")
+  }
+
   func testInvalidExplicitPathFailsClosed() throws {
     let home = try temporaryDirectory()
     defer { try? FileManager.default.removeItem(at: home) }

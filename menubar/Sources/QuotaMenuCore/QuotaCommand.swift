@@ -34,8 +34,9 @@ package struct QuotaCommand: Sendable {
     environment: [String: String], home: URL, providers: [String]
   ) throws(QuotaReadError) -> Self {
     let fm = FileManager.default
-    let fixedPath = [
+    let standardPath = [
       "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin",
+      home.appending(path: ".local/bin").path,
     ]
     let inheritedPath = (environment["PATH"] ?? "").split(separator: ":")
       .map(String.init).filter { $0.hasPrefix("/") }
@@ -46,11 +47,10 @@ package struct QuotaCommand: Sendable {
       }
       cli = URL(fileURLWithPath: override)
     } else {
-      let standard = fixedPath + [home.appending(path: ".local/bin").path]
       let nvm =
         environment["NVM_DIR"].flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
         ?? home.appending(path: ".nvm")
-      let sources = inheritedPath + nvmPaths(in: nvm, with: fm) + standard
+      let sources = inheritedPath + nvmPaths(in: nvm, with: fm) + standardPath
       guard let directory = sources.first(where: { isExecutable($0 + "/quota-axi", with: fm) })
       else {
         throw .cliNotFound
@@ -60,9 +60,10 @@ package struct QuotaCommand: Sendable {
 
     var childEnv = environment
     // The npm launcher uses /usr/bin/env node. Prepend the directory that
-    // owns the selected launcher so Finder and Terminal use the same pair.
+    // owns the selected launcher, and keep standard paths available to its
+    // provider subprocesses (for example, agy in ~/.local/bin).
     var seen = Set<String>()
-    childEnv["PATH"] = ([cli.deletingLastPathComponent().path] + inheritedPath + fixedPath)
+    childEnv["PATH"] = ([cli.deletingLastPathComponent().path] + inheritedPath + standardPath)
       .filter { seen.insert($0).inserted }.joined(separator: ":")
     var arguments = ["--json", "--no-credential-refresh"]
     if !providers.isEmpty { arguments += ["--provider", providers.joined(separator: ",")] }
