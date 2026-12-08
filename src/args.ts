@@ -1,6 +1,5 @@
 import { AxiError } from "axi-sdk-js";
 import { MODEL_CATALOG_PROVIDER_IDS } from "./models.js";
-import { parseProviders } from "./providers/index.js";
 import { TUI_THEME_SETTINGS, type TuiThemeSetting } from "./tui.js";
 import {
   PROVIDER_IDS,
@@ -412,39 +411,24 @@ function parseSortValue(value: string | undefined): ModelSortKey {
   );
 }
 
-/**
- * Union every `--provider` value in first-seen order. `parseProviders`
- * already de-duplicates within one value; this de-duplicates across repeats,
- * so `--provider zai --provider codex` equals `--provider zai,codex`.
- */
 function parseProviderScope(
   values: readonly string[],
-  defaultProviders?: readonly ProviderId[],
+  defaultProviders: readonly ProviderId[] = PROVIDER_IDS,
 ): ProviderId[] {
-  if (values.length === 0) {
-    return defaultProviders ? [...defaultProviders] : parseProviders(undefined);
-  }
-  try {
-    const seen = new Set<ProviderId>();
-    const providers: ProviderId[] = [];
-    for (const value of values) {
-      if (!value.trim()) continue;
-      for (const provider of parseProviders(value)) {
-        if (seen.has(provider)) continue;
-        seen.add(provider);
-        providers.push(provider);
-      }
+  const selected = new Set<ProviderId>();
+  for (const value of values) {
+    for (const token of value.split(",")) {
+      const name = token.trim();
+      if (!name) continue;
+      const id = PROVIDER_IDS.find((provider) => provider === name);
+      if (!id)
+        throw new AxiError(
+          `unsupported provider: ${name}`,
+          "VALIDATION_ERROR",
+          [`Supported providers: ${PROVIDER_IDS.join(", ")}`],
+        );
+      selected.add(id);
     }
-    return providers.length > 0
-      ? providers
-      : defaultProviders
-        ? [...defaultProviders]
-        : parseProviders(undefined);
-  } catch (error) {
-    throw new AxiError(
-      error instanceof Error ? error.message : "unsupported provider",
-      "VALIDATION_ERROR",
-      [`Supported providers: ${PROVIDER_IDS.join(", ")}`],
-    );
   }
+  return selected.size ? [...selected] : [...defaultProviders];
 }

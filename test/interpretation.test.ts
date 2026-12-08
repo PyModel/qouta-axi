@@ -77,20 +77,20 @@ function zaiToolWindow(): QuotaWindow {
 }
 
 describe("quota semantics", () => {
-  it("keeps every stale provider's effective availability unknown", () => {
-    const cases: Array<[ProviderQuota["provider"], QuotaWindow[]]> = [
-      ["claude", [window("five_hour", "session", 66)]],
-      ["codex", [window("weekly", "weekly", 38)]],
-      ["grok", [window("credits", "credits", 44)]],
-      ["kimi", [window("weekly", "weekly", 59)]],
-      ["zai", [window("weekly", "weekly", 42)]],
-      ["agy", [window("gemini_weekly", "weekly", 98)]],
-      ["cursor", [window("included_usage", "monthly", 72)]],
-      ["copilot", [window("premium_interactions", "monthly", 81)]],
-      ["commandcode", [window("five_hour", "session", 55)]],
+  it("preserves diagnostic windows and withholds effective capacity for stale readings", () => {
+    const cases: Array<[ProviderQuota["provider"], QuotaWindow[], string[]]> = [
+      ["claude", [window("five_hour", "session", 66)], ["all_models"]],
+      ["codex", [window("weekly", "weekly", 38)], ["all_models"]],
+      ["grok", [window("credits", "credits", 44)], ["all_products"]],
+      ["kimi", [window("weekly", "weekly", 59)], ["all_models"]],
+      ["zai", [window("weekly", "weekly", 42)], ["all_models"]],
+      ["agy", [window("gemini_weekly", "weekly", 98)], ["gemini"]],
+      ["cursor", [window("included_usage", "monthly", 72)], ["all_models"]],
+      ["copilot", [window("premium_interactions", "monthly", 81)], []],
+      ["commandcode", [window("five_hour", "session", 55)], []],
     ];
 
-    for (const [providerId, windows] of cases) {
+    for (const [providerId, windows, scopes] of cases) {
       const stale = provider(providerId, windows);
       stale.state = {
         status: "stale",
@@ -99,8 +99,17 @@ describe("quota semantics", () => {
         sourcesTried: ["api", "cache"],
       };
 
-      const semantics = withQuotaSemantics(stale, GENERATED_AT).quotaSemantics;
-      expect(semantics?.status, providerId).not.toBe("known");
+      const result = withQuotaSemantics(stale, GENERATED_AT);
+      const semantics = result.quotaSemantics;
+      expect(
+        result.windows.map(({ id }) => id),
+        providerId,
+      ).toEqual(windows.map(({ id }) => id));
+      expect(
+        semantics?.effectiveAvailability.map(({ scope }) => scope),
+        providerId,
+      ).toEqual(scopes);
+      expect(semantics?.status, providerId).toBe("unknown");
       expect(
         semantics?.effectiveAvailability.every(
           (availability) =>
@@ -110,11 +119,10 @@ describe("quota semantics", () => {
         providerId,
       ).toBe(true);
       expect(
-        stale.windows.every(() => true) &&
-          withQuotaSemantics(stale, GENERATED_AT).windows.every(
-            (item) =>
-              item.pace?.status === "unknown" && item.pace.reason === "stale",
-          ),
+        result.windows.every(
+          (item) =>
+            item.pace?.status === "unknown" && item.pace.reason === "stale",
+        ),
         providerId,
       ).toBe(true);
     }

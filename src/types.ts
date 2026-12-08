@@ -1,24 +1,3 @@
-export type ProviderId =
-  | "claude"
-  | "codex"
-  | "cursor"
-  | "copilot"
-  | "grok"
-  | "kimi"
-  | "zai"
-  | "agy"
-  | "alibaba"
-  | "opencode-go"
-  | "commandcode"
-  | "minimax"
-  | "mimo"
-  | "deepseek"
-  | "openrouter"
-  | "elevenlabs"
-  | "devin"
-  | "muse"
-  | "higgsfield";
-
 export const PROVIDER_IDS = [
   "claude",
   "codex",
@@ -39,7 +18,9 @@ export const PROVIDER_IDS = [
   "devin",
   "muse",
   "higgsfield",
-] as const satisfies readonly ProviderId[];
+] as const;
+
+export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export type ProviderSource =
   | "oauth"

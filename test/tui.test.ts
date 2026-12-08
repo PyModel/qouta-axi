@@ -284,9 +284,8 @@ describe("renderQuotaTui structure", () => {
     const modelWindow = claude.windows.find(
       (window) => window.id === "model:fable",
     );
-    expect(availability).toBeDefined();
-    expect(modelWindow).toBeDefined();
-    if (!availability || !availability.runway || !modelWindow) return;
+    if (!availability?.runway || !modelWindow)
+      throw new Error("Missing model-window runway fixture");
     modelWindow.label = "Claude Opus 4.5 Extended week";
     availability.scope = "model:fable";
     availability.effectivePercentRemaining = 85;
@@ -310,9 +309,8 @@ describe("renderQuotaTui structure", () => {
     const modelWindow = claude.windows.find(
       (window) => window.id === "model:fable",
     );
-    expect(availability).toBeDefined();
-    expect(modelWindow).toBeDefined();
-    if (!availability || !availability.runway || !modelWindow) return;
+    if (!availability?.runway || !modelWindow)
+      throw new Error("Missing model-window runway fixture");
     modelWindow.label = "Claude Opus 4.5 Extended week";
     availability.effectivePercentRemaining = 85;
     availability.limitingWindowIds = [modelWindow.id, "seven_day"];

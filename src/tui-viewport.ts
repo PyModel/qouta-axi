@@ -9,10 +9,11 @@
  */
 
 import {
+  displayWidth,
   sanitizeTerminalText,
   terminalTextUnits,
   terminalUnitWidth,
-} from "./tui.js";
+} from "./lib/terminal-text.js";
 
 /** Rows below which the report header stops being pinned to make room. */
 const STICKY_HEADER_MIN_ROWS = 5;
@@ -268,14 +269,6 @@ function truncateUnits(text: string, width: number): string {
     used += unitWidth;
   }
   return result;
-}
-
-function displayWidth(text: string): number {
-  let width = 0;
-  for (const unit of terminalTextUnits(sanitizeTerminalText(text))) {
-    width += terminalUnitWidth(unit);
-  }
-  return width;
 }
 
 function restingFrame(

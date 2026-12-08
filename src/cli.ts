@@ -106,26 +106,7 @@ export function normalizeArgv(raw: string[]): string[] {
       ...raw.slice(commandIndex + 1),
     ];
   }
-  const first = raw[0];
-  if (raw.length === 1 && isTopLevelFlag(first)) {
-    return raw;
-  }
-  if (
-    first === "quota" ||
-    first === "auth" ||
-    first === "models" ||
-    first === "update"
-  ) {
-    return raw;
-  }
-  if (first.startsWith("-")) {
-    return ["quota", ...raw];
-  }
-  return raw;
-}
-
-function isTopLevelFlag(flag: string): boolean {
-  return flag === "--help" || isVersionFlag(flag);
+  return raw[0].startsWith("-") ? ["quota", ...raw] : raw;
 }
 
 function isVersionFlag(flag: string): boolean {

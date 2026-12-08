@@ -17,7 +17,14 @@ const profileOnlyOptions: ProviderOptions = {
 const quota: QuotaAxiResponse = {
   generatedAt: "2026-08-05T12:00:00.000Z",
   schemaVersion: 5,
-  providers: [],
+  providers: [
+    {
+      provider: "claude",
+      windows: [],
+      state: { status: "fresh", stale: false },
+      quotaSemantics: { status: "unknown", effectiveAvailability: [] },
+    },
+  ],
 };
 
 const model: ModelQuotaRecord = {
