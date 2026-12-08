@@ -11,8 +11,8 @@ importers:
         specifier: 2.1.0
         version: 2.1.0
       axi-sdk-js:
-        specifier: ^0.1.10
-        version: 0.1.10
+        specifier: ^0.1.14
+        version: 0.1.14
       proxy-from-env:
         specifier: 2.1.0
         version: 2.1.0
@@ -1065,10 +1065,10 @@ packages:
       }
     engines: { node: ">=12" }
 
-  axi-sdk-js@0.1.10:
+  axi-sdk-js@0.1.14:
     resolution:
       {
-        integrity: sha512-mktHOya6qUgqDcMpmj5WsNDzArre15N2qfns8bY98nrHGTSqdBnH2Ok77c2zOA2jYbGHO/BhhVZtDGK/UTO70g==,
+        integrity: sha512-m4zQbGj7+xwOeLDMPhFE/+DGAvtX6tATNcQiBOHXTEoZoolF0jZKpO2gkGdydQ3p8y2gytfr8X3aGvSY9u/flQ==,
       }
     engines: { node: ">=20" }
 
@@ -2270,7 +2270,7 @@ snapshots:
 
   assertion-error@2.0.1: {}
 
-  axi-sdk-js@0.1.10:
+  axi-sdk-js@0.1.14:
     dependencies:
       "@toon-format/toon": 2.1.0
 

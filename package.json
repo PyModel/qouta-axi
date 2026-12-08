@@ -59,7 +59,7 @@
   },
   "dependencies": {
     "@toon-format/toon": "2.1.0",
-    "axi-sdk-js": "^0.1.10",
+    "axi-sdk-js": "^0.1.14",
     "proxy-from-env": "2.1.0",
     "undici": "6.29.1"
   },
